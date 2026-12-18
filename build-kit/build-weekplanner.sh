@@ -264,6 +264,7 @@ a { color: inherit; } code { overflow-wrap: anywhere; } li { margin: .5rem 0; }
 <h1>Jade Internet Design Ltd.</h1>
 <hr>
 <h2>Week Planner</h2>
+<p><a href="https://github.com/jamesh0317/WeekPlanner">GitHub — source code and issues</a> &bull; <a href="https://github.com/jamesh0317/WeekPlanner/releases">GitHub Releases</a></p>
 <p>Independent GPL-3.0 fork of <a href="https://github.com/FossifyOrg/Calendar">Fossify Calendar</a> and <a href="https://github.com/FossifyOrg/Commons">Fossify Commons</a>. Not an official Fossify release.</p>
 <p>A seven-day, two-column calendar with a customizable information panel (Go to today, live clock, date, week number and optional weather) and a matching resizable weekly home-screen widget. Compatible with Android's calendar provider and existing DAVx⁵ synchronization.</p>
 <p>Version: <strong>$VER_NAME</strong> &mdash; Built <strong>$DATETIME</strong></p>

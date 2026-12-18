@@ -1,5 +1,5 @@
 diff --git a/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt b/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
-index 4add354..3171207 100644
+index 4add354..e52bd87 100644
 --- a/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
 +++ b/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
 @@ -26,9 +26,11 @@ import org.fossify.commons.compose.screens.AboutSection
@@ -41,7 +41,7 @@ index 4add354..3171207 100644
                                  onKnownIssuesClick = ::launchIssueTracker,
                                  onEmailClick = {
                                      onEmailClick(onEmailClickAlertDialogState::show)
-@@ -99,16 +103,24 @@ class AboutActivity : BaseComposeActivity() {
+@@ -99,16 +103,25 @@ class AboutActivity : BaseComposeActivity() {
                          }
                      },
                      socialSection = {
@@ -53,6 +53,7 @@ index 4add354..3171207 100644
 +                        if (fork) {
 +                            WeekPlannerProjectSection(
 +                                onWebsiteClick = { launchViewIntent("https://weekplanner.jadeinternet.net/") },
++                                onProjectClick = { launchViewIntent("https://github.com/jamesh0317/WeekPlanner") },
 +                                onCalendarClick = { launchViewIntent("https://github.com/FossifyOrg/Calendar") },
 +                                onCommonsClick = { launchViewIntent("https://github.com/FossifyOrg/Commons") }
 +                            )
@@ -72,18 +73,18 @@ index 4add354..3171207 100644
                          onMoreAppsClick = ::launchMoreAppsFromUsIntent,
                          onPrivacyPolicyClick = ::onPrivacyPolicyClick,
                          onLicenseClick = ::onLicenseClick,
-@@ -189,6 +201,10 @@ class AboutActivity : BaseComposeActivity() {
+@@ -189,6 +202,10 @@ class AboutActivity : BaseComposeActivity() {
      }
  
      private fun launchIssueTracker() {
 +        if (isWeekPlannerFork()) {
-+            launchViewIntent("https://weekplanner.jadeinternet.net/")
++            launchViewIntent("https://github.com/jamesh0317/WeekPlanner/issues")
 +            return
 +        }
          launchViewIntent(
              "${getGithubUrl()}/issues?q=is:open+is:issue+label:bug"
          )
-@@ -201,7 +217,9 @@ class AboutActivity : BaseComposeActivity() {
+@@ -201,7 +218,9 @@ class AboutActivity : BaseComposeActivity() {
          val separator = "------------------------------"
          val body = "$appVersion$newline$deviceOS$newline$separator$newline$newline"
  
@@ -94,7 +95,7 @@ index 4add354..3171207 100644
              getString(R.string.my_email)
          } else {
              getString(R.string.my_fake_email)
-@@ -237,6 +255,7 @@ class AboutActivity : BaseComposeActivity() {
+@@ -237,6 +256,7 @@ class AboutActivity : BaseComposeActivity() {
  
      private fun onInviteClick() {
          val storeUrl = when {
@@ -102,7 +103,7 @@ index 4add354..3171207 100644
              resources.getBoolean(R.bool.is_google_play_build) -> getStoreUrl()
              else -> getGithubUrl()
          }
-@@ -279,6 +298,10 @@ class AboutActivity : BaseComposeActivity() {
+@@ -279,6 +299,10 @@ class AboutActivity : BaseComposeActivity() {
      }
  
      private fun onPrivacyPolicyClick() {
@@ -240,7 +241,7 @@ index 77c40ae..654fa56 100644
              showConfirmationDialog()
          }
 diff --git a/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt b/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt
-index 7fc3c76..e7c2c0d 100644
+index 7fc3c76..b6e8b16 100644
 --- a/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt
 +++ b/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt
 @@ -139,6 +139,7 @@ internal fun AboutSection(
@@ -251,7 +252,7 @@ index 7fc3c76..e7c2c0d 100644
      onKnownIssuesClick: () -> Unit,
      onEmailClick: () -> Unit,
  ) {
-@@ -166,13 +167,29 @@ internal fun AboutSection(
+@@ -166,13 +167,31 @@ internal fun AboutSection(
  
          TwoLinerTextItem(
              click = onEmailClick,
@@ -266,13 +267,15 @@ index 7fc3c76..e7c2c0d 100644
 +@Composable
 +internal fun WeekPlannerProjectSection(
 +    onWebsiteClick: () -> Unit,
++    onProjectClick: () -> Unit,
 +    onCalendarClick: () -> Unit,
 +    onCommonsClick: () -> Unit,
 +) {
 +    SettingsGroup(title = {
 +        SettingsTitleTextComponent(text = "Week Planner — open source", modifier = titleStartPadding)
 +    }) {
-+        TwoLinerTextItem(text = "Week Planner website and source code", icon = R.drawable.ic_info_outline_vector, click = onWebsiteClick)
++        TwoLinerTextItem(text = "Week Planner website", icon = R.drawable.ic_info_outline_vector, click = onWebsiteClick)
++        TwoLinerTextItem(text = "Week Planner source code (GitHub)", icon = R.drawable.ic_github_vector, click = onProjectClick)
 +        TwoLinerTextItem(text = "Based on Fossify Calendar (GPL-3.0)", icon = R.drawable.ic_github_vector, click = onCalendarClick)
 +        TwoLinerTextItem(text = "Fossify Commons (GPL-3.0)", icon = R.drawable.ic_github_vector, click = onCommonsClick)
 +        SettingsHorizontalDivider()

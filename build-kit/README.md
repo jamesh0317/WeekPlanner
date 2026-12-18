@@ -1,4 +1,4 @@
-# Week Planner — revision 6
+# Week Planner — revision 7
 
 An independent GPL-3.0 fork of Fossify Calendar, built from Calendar 1.12.2
 (`0a936ec8c43b669ffb0a8c29b0d08347066a75ae`) and Fossify Commons 7.1.3
@@ -7,6 +7,11 @@ notices and licenses are included. Week Planner is not an official Fossify
 application.
 
 ## Changes
+
+Revision 7 changes only the About links: Week Planner website, GitHub source
+and issue tracker. Release version code is 25007. The calendar, widget, weather
+and event functionality remain identical to wp6. Create and verify the public
+GitHub project before installing this revision.
 
 * Seven identically sized day panels in two columns and four rows. The first
   day appears at top-left; the information panel is top-right. The remaining
@@ -40,7 +45,7 @@ application.
   Android calendars are preselected in the confirmation picker. CalDAV sync
   is enabled after the user grants access and confirms a nonempty selection.
   Existing sync choices and explicitly saved time preferences are preserved.
-* About links now point to Week Planner's site, with explicit Fossify Calendar
+* About links point to Week Planner's site and https://github.com/jamesh0317/WeekPlanner, with explicit Fossify Calendar
   and Commons GPL attribution and original contributor and license sections.
   Fossify social, donation, rating and more-apps links are omitted for the fork.
 * Existing swipe navigation, date picker, event/task editing, dark mode,
@@ -60,7 +65,7 @@ application.
   signature enforcement and the trusted download channel remain essential.
 * Stable application IDs: `net.jadeinternet.weekplanner` (release) and
   `net.jadeinternet.weekplanner.debug` (debug). Version name for this release
-  is 1.12.2-wp6; code is 25006. Future versionCode = upstream code × 1000 +
+  is 1.12.2-wp7; code is 25007. Future versionCode = upstream code × 1000 +
   local patch revision (1–999). Increase the number in planner-revision for every patch-only
   update.
 
@@ -205,12 +210,12 @@ The build/publish shell workflow was additionally exercised with local mock
 Gradle and APK verification tools: build-only isolation, publication of
 APK/source/page/state, unchanged-version skip, same-version replacement
 refusal, and debug-publication refusal passed. These are workflow tests,
-not a successful revision 6 Android compilation or APK signature test.
+not a successful revision 7 Android compilation or APK signature test.
 
 
-## wp6 validation on a phone
+## wp6 functionality and wp7 About validation on a phone
 
-After installing over the existing signed wp5 release, check that the
+After installing over the existing signed wp6 release, check the About website, source, and known issues links, and then check that the
 calendar data and seven equal day panels remain intact. Try the five switches
 individually and all off, both 12/24-hour formats, a city search and selection,
 both weather units, then airplane mode after a successful reading. Resize

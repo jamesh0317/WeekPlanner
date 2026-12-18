@@ -106,6 +106,7 @@ class AboutActivity : BaseComposeActivity() {
                         if (fork) {
                             WeekPlannerProjectSection(
                                 onWebsiteClick = { launchViewIntent("https://weekplanner.jadeinternet.net/") },
+                                onProjectClick = { launchViewIntent("https://github.com/jamesh0317/WeekPlanner") },
                                 onCalendarClick = { launchViewIntent("https://github.com/FossifyOrg/Calendar") },
                                 onCommonsClick = { launchViewIntent("https://github.com/FossifyOrg/Commons") }
                             )
@@ -202,7 +203,7 @@ class AboutActivity : BaseComposeActivity() {
 
     private fun launchIssueTracker() {
         if (isWeekPlannerFork()) {
-            launchViewIntent("https://weekplanner.jadeinternet.net/")
+            launchViewIntent("https://github.com/jamesh0317/WeekPlanner/issues")
             return
         }
         launchViewIntent(

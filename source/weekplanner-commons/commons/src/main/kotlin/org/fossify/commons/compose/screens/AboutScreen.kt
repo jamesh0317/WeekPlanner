@@ -177,13 +177,15 @@ internal fun AboutSection(
 @Composable
 internal fun WeekPlannerProjectSection(
     onWebsiteClick: () -> Unit,
+    onProjectClick: () -> Unit,
     onCalendarClick: () -> Unit,
     onCommonsClick: () -> Unit,
 ) {
     SettingsGroup(title = {
         SettingsTitleTextComponent(text = "Week Planner — open source", modifier = titleStartPadding)
     }) {
-        TwoLinerTextItem(text = "Week Planner website and source code", icon = R.drawable.ic_info_outline_vector, click = onWebsiteClick)
+        TwoLinerTextItem(text = "Week Planner website", icon = R.drawable.ic_info_outline_vector, click = onWebsiteClick)
+        TwoLinerTextItem(text = "Week Planner source code (GitHub)", icon = R.drawable.ic_github_vector, click = onProjectClick)
         TwoLinerTextItem(text = "Based on Fossify Calendar (GPL-3.0)", icon = R.drawable.ic_github_vector, click = onCalendarClick)
         TwoLinerTextItem(text = "Fossify Commons (GPL-3.0)", icon = R.drawable.ic_github_vector, click = onCommonsClick)
         SettingsHorizontalDivider()
