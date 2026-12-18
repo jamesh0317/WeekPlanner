@@ -2,7 +2,20 @@
 
 Changes specific to this independent GPL-3.0 fork. See the original
 Fossify Calendar and Commons changelogs for upstream changes. Revisions
-wp1–wp8 are based on Calendar 1.12.2; wp1 was the initial prototype.
+wp1–wp10 are based on Calendar 1.12.2; wp1 was the initial prototype.
+
+## wp10
+
+- Extended the widget’s contrast-aware accent colors to the in-app weekly
+  planner: today’s date and outline, Go to today and weather attribution.
+  Both views share the contrast calculation; the widget’s background
+  handling and event colors are unchanged.
+
+## wp9
+
+- Improved weekly widget accent contrast for today’s date, Go to today and
+  weather attribution. Accents adapt to the configured widget background
+  and text color while retaining the app theme and existing event colors.
 
 ## wp8
 

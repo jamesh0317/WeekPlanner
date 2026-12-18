@@ -1,14 +1,27 @@
 diff --git a/WEEKPLANNER_CHANGELOG.md b/WEEKPLANNER_CHANGELOG.md
 new file mode 100644
-index 0000000..5db276b
+index 0000000..21def95
 --- /dev/null
 +++ b/WEEKPLANNER_CHANGELOG.md
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,80 @@
 +# Week Planner changelog
 +
 +Changes specific to this independent GPL-3.0 fork. See the original
 +Fossify Calendar and Commons changelogs for upstream changes. Revisions
-+wp1–wp8 are based on Calendar 1.12.2; wp1 was the initial prototype.
++wp1–wp10 are based on Calendar 1.12.2; wp1 was the initial prototype.
++
++## wp10
++
++- Extended the widget’s contrast-aware accent colors to the in-app weekly
++  planner: today’s date and outline, Go to today and weather attribution.
++  Both views share the contrast calculation; the widget’s background
++  handling and event colors are unchanged.
++
++## wp9
++
++- Improved weekly widget accent contrast for today’s date, Go to today and
++  weather attribution. Accents adapt to the configured widget background
++  and text color while retaining the app theme and existing event colors.
 +
 +## wp8
 +
@@ -1066,10 +1079,10 @@ index f9dd6af..efea53a 100644
  fun Context.updateListWidget() {
 diff --git a/app/src/main/kotlin/org/fossify/calendar/fragments/WeekPlannerFragmentsHolder.kt b/app/src/main/kotlin/org/fossify/calendar/fragments/WeekPlannerFragmentsHolder.kt
 new file mode 100644
-index 0000000..07c65e4
+index 0000000..240ec2b
 --- /dev/null
 +++ b/app/src/main/kotlin/org/fossify/calendar/fragments/WeekPlannerFragmentsHolder.kt
-@@ -0,0 +1,494 @@
+@@ -0,0 +1,495 @@
 +package org.fossify.calendar.fragments
 +
 +import android.content.Intent
@@ -1118,6 +1131,7 @@ index 0000000..07c65e4
 +import org.fossify.calendar.helpers.TYPE_EVENT
 +import org.fossify.calendar.helpers.TYPE_TASK
 +import org.fossify.calendar.helpers.getActivityToOpen
++import org.fossify.calendar.helpers.plannerAccentColor
 +import org.fossify.calendar.helpers.plannerDayIndex
 +import org.fossify.calendar.helpers.plannerEventTouchesDay
 +import org.fossify.calendar.helpers.plannerWeekStart
@@ -1333,7 +1347,7 @@ index 0000000..07c65e4
 +        val context = requireContext()
 +        val config = context.config
 +        val textColor = context.getProperTextColor()
-+        val primary = context.getProperPrimaryColor()
++        val accent = plannerAccentColor(context.getProperPrimaryColor(), context.getProperBackgroundColor())
 +        val content = LinearLayout(context).apply {
 +            orientation = LinearLayout.VERTICAL
 +            setPadding(dp(7), 0, dp(5), dp(2))
@@ -1355,7 +1369,7 @@ index 0000000..07c65e4
 +        if (config.plannerShowTodayShortcut) {
 +            val today = label(12f).apply {
 +                text = getString(R.string.go_to_today)
-+                setTextColor(primary)
++                setTextColor(accent)
 +                gravity = Gravity.START or Gravity.CENTER_VERTICAL
 +                setTypeface(typeface, Typeface.BOLD)
 +                minHeight = dp(40)
@@ -1377,7 +1391,7 @@ index 0000000..07c65e4
 +        if (config.plannerShowWeather) {
 +            content.addView(label(10f).apply {
 +                text = getString(R.string.planner_weather_credits)
-+                setTextColor(primary)
++                setTextColor(accent)
 +                setOnClickListener { activity?.launchViewIntent(PlannerWeather.LICENSE_URL) }
 +            })
 +        }
@@ -1409,9 +1423,9 @@ index 0000000..07c65e4
 +        val context = requireContext()
 +        val textColor = context.getProperTextColor()
 +        val base = context.getProperBackgroundColor()
-+        val primary = context.getProperPrimaryColor()
++        val accent = plannerAccentColor(context.getProperPrimaryColor(), base)
 +        val today = date.toLocalDate() == DateTime().toLocalDate()
-+        val outline = if (today) primary else Color.argb(72, Color.red(textColor), Color.green(textColor), Color.blue(textColor))
++        val outline = if (today) accent else Color.argb(72, Color.red(textColor), Color.green(textColor), Color.blue(textColor))
 +        val card = LinearLayout(context).apply {
 +            orientation = LinearLayout.VERTICAL
 +            background = cardBackground(base, outline)
@@ -1421,7 +1435,7 @@ index 0000000..07c65e4
 +        val dayHeader = TextView(context).apply {
 +            text = date.toString("EEE, MMM d", Locale.getDefault())
 +            textSize = 12f
-+            setTextColor(if (today) primary else textColor)
++            setTextColor(if (today) accent else textColor)
 +            setTypeface(typeface, Typeface.BOLD)
 +            setPadding(dp(5), dp(5), dp(4), dp(5))
 +            gravity = Gravity.CENTER_VERTICAL
@@ -1660,10 +1674,10 @@ index edaf525..7dbcc32 100644
  const val REMINDER_DEFAULT_VALUE = "$REMINDER_OFF,$REMINDER_OFF,$REMINDER_OFF"
 diff --git a/app/src/main/kotlin/org/fossify/calendar/helpers/MyWidgetPlannerProvider.kt b/app/src/main/kotlin/org/fossify/calendar/helpers/MyWidgetPlannerProvider.kt
 new file mode 100644
-index 0000000..049c092
+index 0000000..c0f96af
 --- /dev/null
 +++ b/app/src/main/kotlin/org/fossify/calendar/helpers/MyWidgetPlannerProvider.kt
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,215 @@
 +package org.fossify.calendar.helpers
 +
 +import android.app.PendingIntent
@@ -1672,12 +1686,14 @@ index 0000000..049c092
 +import android.content.ComponentName
 +import android.content.Context
 +import android.content.Intent
++import android.graphics.Color
 +import android.net.Uri
 +import android.os.Bundle
 +import android.text.format.DateFormat
 +import android.util.TypedValue
 +import android.view.View
 +import android.widget.RemoteViews
++import androidx.core.graphics.ColorUtils
 +import org.fossify.calendar.R
 +import org.fossify.calendar.activities.SplashActivity
 +import org.fossify.calendar.extensions.config
@@ -1753,6 +1769,7 @@ index 0000000..049c092
 +        val views = RemoteViews(context.packageName, layout)
 +        val foreground = config.widgetTextColor
 +        val primary = context.getProperPrimaryColor()
++        val accent = widgetAccentColor(primary, config.widgetBgColor, foreground)
 +        val font = (context.getWidgetFontSize() - 2f).coerceIn(10f, 15f)
 +        val options = manager.getAppWidgetOptions(id)
 +        val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 320)
@@ -1766,7 +1783,7 @@ index 0000000..049c092
 +            val next = date.plusDays(1).seconds()
 +            val today = date.toLocalDate() == now.toLocalDate()
 +            views.setTextViewText(headers[i], date.toString("EEE, MMM d", Locale.getDefault()))
-+            views.setTextColor(headers[i], if (today) primary else foreground)
++            views.setTextColor(headers[i], if (today) accent else foreground)
 +            views.setTextViewTextSize(headers[i], android.util.TypedValue.COMPLEX_UNIT_SP, font)
 +            val dayIntent = openDay(context, dayCode)
 +            views.setOnClickPendingIntent(cells[i], dayIntent)
@@ -1814,7 +1831,7 @@ index 0000000..049c092
 +            views.setTextColor(viewId, color)
 +            views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, size)
 +        }
-+        line(R.id.planner_widget_today, config.plannerShowTodayShortcut, primary)
++        line(R.id.planner_widget_today, config.plannerShowTodayShortcut, accent)
 +        views.setOnClickPendingIntent(R.id.planner_widget_today, openDay(context, Formatter.getTodayCode()))
 +        line(R.id.planner_widget_clock, config.plannerShowClock, foreground, (panelFont * 1.4f).coerceAtMost(20f))
 +        val timePattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), if (config.use24HourFormat) "Hm" else "hm")
@@ -1827,7 +1844,7 @@ index 0000000..049c092
 +        line(R.id.planner_widget_week, config.plannerShowWeekNumber, foreground)
 +        views.setTextViewText(R.id.planner_widget_week, context.getString(R.string.planner_iso_week, now.weekOfWeekyear))
 +        line(R.id.planner_widget_weather, config.plannerShowWeather, foreground)
-+        line(R.id.planner_widget_weather_credit, config.plannerShowWeather, primary, (panelFont - 1f).coerceAtLeast(7f))
++        line(R.id.planner_widget_weather_credit, config.plannerShowWeather, accent, (panelFont - 1f).coerceAtLeast(7f))
 +        if (config.plannerShowWeather) {
 +            val place = PlannerWeather.selectedPlace(context)
 +            val summary = PlannerWeather.summary(context)
@@ -1842,6 +1859,18 @@ index 0000000..049c092
 +                PendingIntent.getActivity(context, 61, attribution, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 +        }
 +        manager.updateAppWidget(id, views)
++    }
++
++    // The launcher wallpaper is not known to RemoteViews. Estimate the surface
++    // from the widget tint over neutral gray; nearly transparent widgets use the
++    // chosen text color as a hint about whether the wallpaper is light or dark.
++    private fun widgetAccentColor(primary: Int, background: Int, foreground: Int): Int {
++        val surface = if (Color.alpha(background) < 128) {
++            if (ColorUtils.calculateLuminance(foreground) >= 0.179) 0xFF333333.toInt() else 0xFFEEEEEE.toInt()
++        } else {
++            ColorUtils.compositeColors(background, 0xFF808080.toInt())
++        }
++        return plannerAccentColor(primary, surface)
 +    }
 +
 +    private fun openDay(context: Context, code: String): PendingIntent {
@@ -1863,6 +1892,31 @@ index 0000000..049c092
 +        }
 +        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 +    }
++}
+diff --git a/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerColors.kt b/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerColors.kt
+new file mode 100644
+index 0000000..adcc637
+--- /dev/null
++++ b/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerColors.kt
+@@ -0,0 +1,19 @@
++package org.fossify.calendar.helpers
++
++import android.graphics.Color
++import androidx.core.graphics.ColorUtils
++
++/** Preserve the chosen accent hue where possible while making small planner text legible. */
++internal fun plannerAccentColor(primary: Int, background: Int): Int {
++    val surface = ColorUtils.setAlphaComponent(background, 255)
++    val whiteContrast = ColorUtils.calculateContrast(Color.WHITE, surface)
++    val blackContrast = ColorUtils.calculateContrast(Color.BLACK, surface)
++    val target = if (whiteContrast >= blackContrast) Color.WHITE else Color.BLACK
++    val minimum = minOf(7.0, maxOf(whiteContrast, blackContrast))
++    val color = ColorUtils.setAlphaComponent(primary, 255)
++    for (step in 0..10) {
++        val candidate = ColorUtils.blendARGB(color, target, step / 10f)
++        if (ColorUtils.calculateContrast(candidate, surface) >= minimum) return candidate
++    }
++    return target
 +}
 diff --git a/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerDates.kt b/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerDates.kt
 new file mode 100644

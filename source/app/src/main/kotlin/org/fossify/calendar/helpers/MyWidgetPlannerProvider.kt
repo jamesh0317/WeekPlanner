@@ -6,12 +6,14 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.graphics.ColorUtils
 import org.fossify.calendar.R
 import org.fossify.calendar.activities.SplashActivity
 import org.fossify.calendar.extensions.config
@@ -87,6 +89,7 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, layout)
         val foreground = config.widgetTextColor
         val primary = context.getProperPrimaryColor()
+        val accent = widgetAccentColor(primary, config.widgetBgColor, foreground)
         val font = (context.getWidgetFontSize() - 2f).coerceIn(10f, 15f)
         val options = manager.getAppWidgetOptions(id)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 320)
@@ -100,7 +103,7 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
             val next = date.plusDays(1).seconds()
             val today = date.toLocalDate() == now.toLocalDate()
             views.setTextViewText(headers[i], date.toString("EEE, MMM d", Locale.getDefault()))
-            views.setTextColor(headers[i], if (today) primary else foreground)
+            views.setTextColor(headers[i], if (today) accent else foreground)
             views.setTextViewTextSize(headers[i], android.util.TypedValue.COMPLEX_UNIT_SP, font)
             val dayIntent = openDay(context, dayCode)
             views.setOnClickPendingIntent(cells[i], dayIntent)
@@ -148,7 +151,7 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
             views.setTextColor(viewId, color)
             views.setTextViewTextSize(viewId, TypedValue.COMPLEX_UNIT_SP, size)
         }
-        line(R.id.planner_widget_today, config.plannerShowTodayShortcut, primary)
+        line(R.id.planner_widget_today, config.plannerShowTodayShortcut, accent)
         views.setOnClickPendingIntent(R.id.planner_widget_today, openDay(context, Formatter.getTodayCode()))
         line(R.id.planner_widget_clock, config.plannerShowClock, foreground, (panelFont * 1.4f).coerceAtMost(20f))
         val timePattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), if (config.use24HourFormat) "Hm" else "hm")
@@ -161,7 +164,7 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
         line(R.id.planner_widget_week, config.plannerShowWeekNumber, foreground)
         views.setTextViewText(R.id.planner_widget_week, context.getString(R.string.planner_iso_week, now.weekOfWeekyear))
         line(R.id.planner_widget_weather, config.plannerShowWeather, foreground)
-        line(R.id.planner_widget_weather_credit, config.plannerShowWeather, primary, (panelFont - 1f).coerceAtLeast(7f))
+        line(R.id.planner_widget_weather_credit, config.plannerShowWeather, accent, (panelFont - 1f).coerceAtLeast(7f))
         if (config.plannerShowWeather) {
             val place = PlannerWeather.selectedPlace(context)
             val summary = PlannerWeather.summary(context)
@@ -176,6 +179,18 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
                 PendingIntent.getActivity(context, 61, attribution, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         }
         manager.updateAppWidget(id, views)
+    }
+
+    // The launcher wallpaper is not known to RemoteViews. Estimate the surface
+    // from the widget tint over neutral gray; nearly transparent widgets use the
+    // chosen text color as a hint about whether the wallpaper is light or dark.
+    private fun widgetAccentColor(primary: Int, background: Int, foreground: Int): Int {
+        val surface = if (Color.alpha(background) < 128) {
+            if (ColorUtils.calculateLuminance(foreground) >= 0.179) 0xFF333333.toInt() else 0xFFEEEEEE.toInt()
+        } else {
+            ColorUtils.compositeColors(background, 0xFF808080.toInt())
+        }
+        return plannerAccentColor(primary, surface)
     }
 
     private fun openDay(context: Context, code: String): PendingIntent {

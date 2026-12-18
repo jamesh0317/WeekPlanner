@@ -1,7 +1,7 @@
 {
-  "apk": "WeekPlanner-1.12.2-wp8-release.apk",
-  "apk_sha256": "6f32abe54e24b163efe6b3c5ad6e01fb34a3cf08e2c85121ea5271594b0c27d4",
-  "source": "WeekPlanner-1.12.2-wp8-source.tar.gz",
-  "source_sha256": "e698a84136c6aabe6e24d4e25fc87a2496baf59d944155658c652c439a4acb4f",
-  "version": "1.12.2-wp8"
+  "apk": "WeekPlanner-1.12.2-wp10-release.apk",
+  "apk_sha256": "07bc11e5ee902a08ed137640a95272c5e3f2145757932bc701a1d825c86c2bc8",
+  "source": "WeekPlanner-1.12.2-wp10-source.tar.gz",
+  "source_sha256": "9ff75ad17cdd5bffcb45af98505fe6b3c0c1b445134678f7e620650b794ba2cc",
+  "version": "1.12.2-wp10"
 }

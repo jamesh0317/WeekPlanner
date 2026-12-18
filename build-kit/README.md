@@ -1,4 +1,4 @@
-# Week Planner — revision 8
+# Week Planner — revision 10
 
 An independent GPL-3.0 fork of Fossify Calendar, built from Calendar 1.12.2
 (`0a936ec8c43b669ffb0a8c29b0d08347066a75ae`) and Fossify Commons 7.1.3
@@ -8,13 +8,28 @@ application.
 
 ## Changes
 
+Revision 10 applies the contrast-aware accent color to the in-app planner
+(today’s date and outline, Go to today, and weather attribution). Widget
+contrast behavior remains the same as revision 9, with both views now
+sharing a contrast calculation. No theme settings, calendar event colors,
+branding, layout, or synchronization changes. Release 1.12.2-wp10 has
+Android version code 25010.
+
+
+Revision 9 improves weekly widget accent text contrast without changing app
+branding, calendar event colors, saved widget foreground/background colors,
+layout or settings. The widget estimates its background from the configured
+tint (the launcher wallpaper itself is not available to the widget).
+Release 1.12.2-wp9 has Android version code 25009.
+
+
 Revision 8 adds a shared information-panel position setting for all four
 corners, defaults the event list widget to Week Planner, removes the
 nonfunctional launcher icon color control and inherited Google Play icon
 warning. Existing settings, signing identity and calendar data are retained.
 The default accent and launcher icon use Material Blue 700 (#1976D2),
 with a fixed-color theme for installations with no saved theme preference.
-Release version code is 25008. See [the fork changelog](source/WEEKPLANNER_CHANGELOG.md).
+Revision 8 had release version code 25008. See [the fork changelog](source/WEEKPLANNER_CHANGELOG.md).
 
 * Seven identically sized day panels in two columns and four rows. The
   information panel defaults to top-right and may occupy any of the four
@@ -202,6 +217,21 @@ patches onto a changed source tree. For a patch-only change, update
 planner-revision in the build kit so the installed app can update.
 
 ## Validation status
+
+Revision 10 was patch-validated against the pinned upstream and compared to
+revision 9. The Android SDK is not available in the preparation environment;
+compile and test the existing widget and the new in-app accent before
+publishing.
+
+Revision 9 was patch-validated against the pinned upstream source. The
+updated Android APK has not been compiled or tested in the preparation
+environment; the existing build script runs the Android build and unit tests.
+Check the weekly widget over dark, light and translucent backgrounds on
+a physical phone before publishing. Today’s heading, Go to today and the
+weather credit should be readable; custom text and event colors must remain
+unchanged. If the wallpaper still interferes, increase widget background
+opacity.
+
 
 Revision 1's full Android build and date tests passed. Revision 8 patches
 were checked against the pinned upstream Calendar and reconstructed Commons

@@ -46,6 +46,7 @@ import org.fossify.calendar.helpers.PlannerWeather
 import org.fossify.calendar.helpers.TYPE_EVENT
 import org.fossify.calendar.helpers.TYPE_TASK
 import org.fossify.calendar.helpers.getActivityToOpen
+import org.fossify.calendar.helpers.plannerAccentColor
 import org.fossify.calendar.helpers.plannerDayIndex
 import org.fossify.calendar.helpers.plannerEventTouchesDay
 import org.fossify.calendar.helpers.plannerWeekStart
@@ -261,7 +262,7 @@ class WeekPlannerFragmentsHolder : MyFragmentHolder() {
         val context = requireContext()
         val config = context.config
         val textColor = context.getProperTextColor()
-        val primary = context.getProperPrimaryColor()
+        val accent = plannerAccentColor(context.getProperPrimaryColor(), context.getProperBackgroundColor())
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(7), 0, dp(5), dp(2))
@@ -283,7 +284,7 @@ class WeekPlannerFragmentsHolder : MyFragmentHolder() {
         if (config.plannerShowTodayShortcut) {
             val today = label(12f).apply {
                 text = getString(R.string.go_to_today)
-                setTextColor(primary)
+                setTextColor(accent)
                 gravity = Gravity.START or Gravity.CENTER_VERTICAL
                 setTypeface(typeface, Typeface.BOLD)
                 minHeight = dp(40)
@@ -305,7 +306,7 @@ class WeekPlannerFragmentsHolder : MyFragmentHolder() {
         if (config.plannerShowWeather) {
             content.addView(label(10f).apply {
                 text = getString(R.string.planner_weather_credits)
-                setTextColor(primary)
+                setTextColor(accent)
                 setOnClickListener { activity?.launchViewIntent(PlannerWeather.LICENSE_URL) }
             })
         }
@@ -337,9 +338,9 @@ class WeekPlannerFragmentsHolder : MyFragmentHolder() {
         val context = requireContext()
         val textColor = context.getProperTextColor()
         val base = context.getProperBackgroundColor()
-        val primary = context.getProperPrimaryColor()
+        val accent = plannerAccentColor(context.getProperPrimaryColor(), base)
         val today = date.toLocalDate() == DateTime().toLocalDate()
-        val outline = if (today) primary else Color.argb(72, Color.red(textColor), Color.green(textColor), Color.blue(textColor))
+        val outline = if (today) accent else Color.argb(72, Color.red(textColor), Color.green(textColor), Color.blue(textColor))
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = cardBackground(base, outline)
@@ -349,7 +350,7 @@ class WeekPlannerFragmentsHolder : MyFragmentHolder() {
         val dayHeader = TextView(context).apply {
             text = date.toString("EEE, MMM d", Locale.getDefault())
             textSize = 12f
-            setTextColor(if (today) primary else textColor)
+            setTextColor(if (today) accent else textColor)
             setTypeface(typeface, Typeface.BOLD)
             setPadding(dp(5), dp(5), dp(4), dp(5))
             gravity = Gravity.CENTER_VERTICAL
