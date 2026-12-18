@@ -1,0 +1,369 @@
+diff --git a/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt b/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
+index 4add354..3171207 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
+@@ -26,9 +26,11 @@ import org.fossify.commons.compose.screens.AboutSection
+ import org.fossify.commons.compose.screens.HelpUsSection
+ import org.fossify.commons.compose.screens.OtherSection
+ import org.fossify.commons.compose.screens.SocialSection
++import org.fossify.commons.compose.screens.WeekPlannerProjectSection
+ import org.fossify.commons.compose.theme.AppThemeSurface
+ import org.fossify.commons.dialogs.ConfirmationAdvancedAlertDialog
+ import org.fossify.commons.extensions.baseConfig
++import org.fossify.commons.extensions.isWeekPlannerFork
+ import org.fossify.commons.extensions.getStoreUrl
+ import org.fossify.commons.extensions.isThankYouInstalled
+ import org.fossify.commons.extensions.launchAppRatingPage
+@@ -69,7 +71,8 @@ class AboutActivity : BaseComposeActivity() {
+                 val showGoogleRelations =
+                     remember { resources.getBoolean(R.bool.is_google_play_build) }
+                 val showGithubRelations = showGithubRelations()
+-                val showDonationLinks = remember { !isThankYouInstalled() || !showGoogleRelations }
++                val fork = isWeekPlannerFork()
++                val showDonationLinks = remember { !fork && (!isThankYouInstalled() || !showGoogleRelations) }
+                 val onEmailClickAlertDialogState = getOnEmailClickAlertDialogState()
+                 AboutScreen(
+                     goBack = ::finish,
+@@ -81,7 +84,7 @@ class AboutActivity : BaseComposeActivity() {
+                             showDonate = showDonationLinks,
+                             onDonateClick = ::onDonateClick,
+                             showInvite = showGoogleRelations || showGithubRelations,
+-                            showRateUs = showGoogleRelations
++                            showRateUs = !fork && showGoogleRelations
+                         )
+                     },
+                     aboutSection = {
+@@ -91,6 +94,7 @@ class AboutActivity : BaseComposeActivity() {
+                                 setupFAQ = setupFAQ,
+                                 setupKnownIssues = showGithubRelations,
+                                 onFAQClick = ::launchFAQActivity,
++                                supportEmailLabel = if (fork) "james@jadeinternet.net" else null,
+                                 onKnownIssuesClick = ::launchIssueTracker,
+                                 onEmailClick = {
+                                     onEmailClick(onEmailClickAlertDialogState::show)
+@@ -99,16 +103,24 @@ class AboutActivity : BaseComposeActivity() {
+                         }
+                     },
+                     socialSection = {
+-                        SocialSection(
+-                            onGithubClick = ::onGithubClick,
+-                            onRedditClick = ::onRedditClick,
+-                            onTelegramClick = ::onTelegramClick
+-                        )
++                        if (fork) {
++                            WeekPlannerProjectSection(
++                                onWebsiteClick = { launchViewIntent("https://weekplanner.jadeinternet.net/") },
++                                onCalendarClick = { launchViewIntent("https://github.com/FossifyOrg/Calendar") },
++                                onCommonsClick = { launchViewIntent("https://github.com/FossifyOrg/Commons") }
++                            )
++                        } else {
++                            SocialSection(
++                                onGithubClick = ::onGithubClick,
++                                onRedditClick = ::onRedditClick,
++                                onTelegramClick = ::onTelegramClick
++                            )
++                        }
+                     }
+                 ) {
+                     val (versionName, packageName) = getPackageInfo()
+                     OtherSection(
+-                        showMoreApps = showGoogleRelations,
++                        showMoreApps = !fork && showGoogleRelations,
+                         onMoreAppsClick = ::launchMoreAppsFromUsIntent,
+                         onPrivacyPolicyClick = ::onPrivacyPolicyClick,
+                         onLicenseClick = ::onLicenseClick,
+@@ -189,6 +201,10 @@ class AboutActivity : BaseComposeActivity() {
+     }
+ 
+     private fun launchIssueTracker() {
++        if (isWeekPlannerFork()) {
++            launchViewIntent("https://weekplanner.jadeinternet.net/")
++            return
++        }
+         launchViewIntent(
+             "${getGithubUrl()}/issues?q=is:open+is:issue+label:bug"
+         )
+@@ -201,7 +217,9 @@ class AboutActivity : BaseComposeActivity() {
+         val separator = "------------------------------"
+         val body = "$appVersion$newline$deviceOS$newline$separator$newline$newline"
+ 
+-        val address = if (packageName.startsWith("org.fossify")) {
++        val address = if (isWeekPlannerFork()) {
++            "james@jadeinternet.net"
++        } else if (packageName.startsWith("org.fossify")) {
+             getString(R.string.my_email)
+         } else {
+             getString(R.string.my_fake_email)
+@@ -237,6 +255,7 @@ class AboutActivity : BaseComposeActivity() {
+ 
+     private fun onInviteClick() {
+         val storeUrl = when {
++            isWeekPlannerFork() -> "https://weekplanner.jadeinternet.net/"
+             resources.getBoolean(R.bool.is_google_play_build) -> getStoreUrl()
+             else -> getGithubUrl()
+         }
+@@ -279,6 +298,10 @@ class AboutActivity : BaseComposeActivity() {
+     }
+ 
+     private fun onPrivacyPolicyClick() {
++        if (isWeekPlannerFork()) {
++            launchViewIntent("https://weekplanner.jadeinternet.net/#privacy")
++            return
++        }
+         val appId = baseConfig.appId.removeSuffix(".debug")
+             .removePrefix("org.fossify.")
+         val url = "https://www.fossify.org/policy/$appId"
+diff --git a/commons/src/main/kotlin/org/fossify/commons/activities/BaseSimpleActivity.kt b/commons/src/main/kotlin/org/fossify/commons/activities/BaseSimpleActivity.kt
+index 886a0fb..5d769f4 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/activities/BaseSimpleActivity.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/activities/BaseSimpleActivity.kt
+@@ -50,6 +50,7 @@ import org.fossify.commons.extensions.adjustAlpha
+ import org.fossify.commons.extensions.applyColorFilter
+ import org.fossify.commons.extensions.applyFontToTextView
+ import org.fossify.commons.extensions.baseConfig
++import org.fossify.commons.extensions.isWeekPlannerFork
+ import org.fossify.commons.extensions.buildDocumentUriSdk30
+ import org.fossify.commons.extensions.canManageMedia
+ import org.fossify.commons.extensions.createAndroidDataOrObbPath
+@@ -195,7 +196,7 @@ abstract class BaseSimpleActivity : EdgeToEdgeActivity() {
+         WindowCompat.enableEdgeToEdge(window)
+         registerBackPressedCallback()
+ 
+-        if (!packageName.startsWith("org.fossify.", true)) {
++        if (!isWeekPlannerFork() && !packageName.startsWith("org.fossify.", true)) {
+             if ((0..50).random() == 10 || baseConfig.appRunCount % 100 == 0) {
+                 showModdedAppWarning()
+             }
+@@ -649,7 +650,7 @@ abstract class BaseSimpleActivity : EdgeToEdgeActivity() {
+     }
+ 
+     fun startCustomizationActivity() {
+-        if (!packageName.contains("yfissof".reversed(), true)) {
++        if (!isWeekPlannerFork() && !packageName.contains("yfissof".reversed(), true)) {
+             if (baseConfig.appRunCount > 100) {
+                 showModdedAppWarning()
+                 return
+@@ -685,7 +686,7 @@ abstract class BaseSimpleActivity : EdgeToEdgeActivity() {
+     // synchronous return value determines only if we are showing the SAF dialog, callback result tells if the SD or OTG permission has been granted
+     fun handleSAFDialog(path: String, callback: (success: Boolean) -> Unit): Boolean {
+         hideKeyboard()
+-        return if (!packageName.startsWith("org.fossify")) {
++        return if (!isWeekPlannerFork() && !packageName.startsWith("org.fossify")) {
+             callback(true)
+             false
+         } else if (isShowingSAFDialog(path) || isShowingOTGDialog(path)) {
+@@ -703,7 +704,7 @@ abstract class BaseSimpleActivity : EdgeToEdgeActivity() {
+         callback: (success: Boolean) -> Unit
+     ): Boolean {
+         hideKeyboard()
+-        return if (!packageName.startsWith("org.fossify")) {
++        return if (!isWeekPlannerFork() && !packageName.startsWith("org.fossify")) {
+             callback(true)
+             false
+         } else if (isShowingSAFDialogSdk30(path, showRationale)) {
+@@ -733,7 +734,7 @@ abstract class BaseSimpleActivity : EdgeToEdgeActivity() {
+         callback: (success: Boolean) -> Unit
+     ): Boolean {
+         hideKeyboard()
+-        return if (!packageName.startsWith("org.fossify")) {
++        return if (!isWeekPlannerFork() && !packageName.startsWith("org.fossify")) {
+             callback(true)
+             false
+         } else if (isShowingSAFCreateDocumentDialogSdk30(path)) {
+@@ -751,7 +752,7 @@ abstract class BaseSimpleActivity : EdgeToEdgeActivity() {
+         callback: (success: Boolean) -> Unit
+     ): Boolean {
+         hideKeyboard()
+-        return if (!packageName.startsWith("org.fossify")) {
++        return if (!isWeekPlannerFork() && !packageName.startsWith("org.fossify")) {
+             callback(true)
+             false
+         } else if (isShowingAndroidSAFDialog(path, openInSystemAppAllowed)) {
+diff --git a/commons/src/main/kotlin/org/fossify/commons/activities/BaseSplashActivity.kt b/commons/src/main/kotlin/org/fossify/commons/activities/BaseSplashActivity.kt
+index f6eddb6..6704c2c 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/activities/BaseSplashActivity.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/activities/BaseSplashActivity.kt
+@@ -13,11 +13,11 @@ abstract class BaseSplashActivity : AppCompatActivity() {
+     override fun onCreate(savedInstanceState: Bundle?) {
+         super.onCreate(savedInstanceState)
+ 
+-        if (baseConfig.appSideloadingStatus == SIDELOADING_UNCHECKED) {
++        if (!isWeekPlannerFork() && baseConfig.appSideloadingStatus == SIDELOADING_UNCHECKED) {
+             if (checkAppSideloading()) {
+                 return
+             }
+-        } else if (baseConfig.appSideloadingStatus == SIDELOADING_TRUE) {
++        } else if (!isWeekPlannerFork() && baseConfig.appSideloadingStatus == SIDELOADING_TRUE) {
+             showSideloadingDialog()
+             return
+         }
+diff --git a/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt b/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt
+index cf0cebd..7ae4f90 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt
+@@ -17,6 +17,7 @@ import org.fossify.commons.dialogs.PurchaseThankYouDialog
+ import org.fossify.commons.dialogs.RadioGroupDialog
+ import org.fossify.commons.extensions.applyFontToViewRecursively
+ import org.fossify.commons.extensions.baseConfig
++import org.fossify.commons.extensions.isWeekPlannerFork
+ import org.fossify.commons.extensions.beVisibleIf
+ import org.fossify.commons.extensions.canAccessGlobalConfig
+ import org.fossify.commons.extensions.checkAppIconColor
+@@ -757,7 +758,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+     }
+ 
+     private fun pickPrimaryColor() {
+-        if (!packageName.startsWith("org.fossify.", true) && baseConfig.appRunCount > 50) {
++        if (!isWeekPlannerFork() && !packageName.startsWith("org.fossify.", true) && baseConfig.appRunCount > 50) {
+             finish()
+             return
+         }
+diff --git a/commons/src/main/kotlin/org/fossify/commons/compose/extensions/ActivityExtensions.kt b/commons/src/main/kotlin/org/fossify/commons/compose/extensions/ActivityExtensions.kt
+index 77c40ae..654fa56 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/compose/extensions/ActivityExtensions.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/compose/extensions/ActivityExtensions.kt
+@@ -11,6 +11,7 @@ import androidx.core.view.WindowCompat
+ import androidx.core.view.WindowInsetsCompat
+ import org.fossify.commons.R
+ import org.fossify.commons.extensions.baseConfig
++import org.fossify.commons.extensions.isWeekPlannerFork
+ import org.fossify.commons.extensions.checkAppIconColor
+ import org.fossify.commons.extensions.getAppIconColors
+ import org.fossify.commons.extensions.getInternalStoragePath
+@@ -85,7 +86,7 @@ const val FAKE_VERSION_APP_LABEL =
+ fun Context.fakeVersionCheck(
+     showConfirmationDialog: () -> Unit
+ ) {
+-    if (!packageName.startsWith("org.fossify.", true)) {
++    if (!isWeekPlannerFork() && !packageName.startsWith("org.fossify.", true)) {
+         if ((0..50).random() == 10 || baseConfig.appRunCount % 100 == 0) {
+             showConfirmationDialog()
+         }
+diff --git a/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt b/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt
+index 7fc3c76..e7c2c0d 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/compose/screens/AboutScreen.kt
+@@ -139,6 +139,7 @@ internal fun AboutSection(
+     setupFAQ: Boolean,
+     setupKnownIssues: Boolean,
+     onFAQClick: () -> Unit,
++    supportEmailLabel: String? = null,
+     onKnownIssuesClick: () -> Unit,
+     onEmailClick: () -> Unit,
+ ) {
+@@ -166,13 +167,29 @@ internal fun AboutSection(
+ 
+         TwoLinerTextItem(
+             click = onEmailClick,
+-            text = stringResource(id = R.string.my_email),
++            text = supportEmailLabel ?: stringResource(id = R.string.my_email),
+             icon = R.drawable.ic_contact_support_outline_vector
+         )
+         SettingsHorizontalDivider()
+     }
+ }
+ 
++@Composable
++internal fun WeekPlannerProjectSection(
++    onWebsiteClick: () -> Unit,
++    onCalendarClick: () -> Unit,
++    onCommonsClick: () -> Unit,
++) {
++    SettingsGroup(title = {
++        SettingsTitleTextComponent(text = "Week Planner — open source", modifier = titleStartPadding)
++    }) {
++        TwoLinerTextItem(text = "Week Planner website and source code", icon = R.drawable.ic_info_outline_vector, click = onWebsiteClick)
++        TwoLinerTextItem(text = "Based on Fossify Calendar (GPL-3.0)", icon = R.drawable.ic_github_vector, click = onCalendarClick)
++        TwoLinerTextItem(text = "Fossify Commons (GPL-3.0)", icon = R.drawable.ic_github_vector, click = onCommonsClick)
++        SettingsHorizontalDivider()
++    }
++}
++
+ @Composable
+ internal fun SocialSection(
+     onGithubClick: () -> Unit,
+diff --git a/commons/src/main/kotlin/org/fossify/commons/extensions/Fossify.kt b/commons/src/main/kotlin/org/fossify/commons/extensions/Fossify.kt
+index f3a00da..a9d2b87 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/extensions/Fossify.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/extensions/Fossify.kt
+@@ -1,5 +1,6 @@
+ package org.fossify.commons.extensions
+ 
++import android.content.Context
+ import android.content.pm.PackageManager
+ import android.content.pm.PackageManager.GET_SIGNATURES
+ import android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+@@ -41,3 +42,7 @@ fun PackageManager.getSignatures(packageName: String): Array<out Signature>? {
+         getPackageInfo(packageName, GET_SIGNATURES).signatures
+     }
+ }
++
++/** Week Planner is an independent, explicitly identified GPL fork. */
++fun Context.isWeekPlannerFork(): Boolean =
++    packageName == "net.jadeinternet.weekplanner" || packageName == "net.jadeinternet.weekplanner.debug"
+diff --git a/commons/src/main/kotlin/org/fossify/commons/extensions/SupportPrompt.kt b/commons/src/main/kotlin/org/fossify/commons/extensions/SupportPrompt.kt
+index c7701b3..c5d505e 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/extensions/SupportPrompt.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/extensions/SupportPrompt.kt
+@@ -10,7 +10,7 @@ private const val RATING_DELAY_MILLIS = 5L * DAY_MILLIS
+ private const val DONATION_DELAY_MILLIS = 10L * DAY_MILLIS
+ 
+ internal fun Activity.showAutomaticSupportPromptIfEligible() {
+-    if (resources.getBoolean(R.bool.is_paid_app)) {
++    if (isWeekPlannerFork() || resources.getBoolean(R.bool.is_paid_app)) {
+         return
+     }
+ 
+diff --git a/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt b/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt
+index 9705f35..0637799 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt
+@@ -11,6 +11,7 @@ import org.fossify.commons.R
+ import org.fossify.commons.extensions.getInternalStoragePath
+ import org.fossify.commons.extensions.getSDCardPath
+ import org.fossify.commons.extensions.getSharedPrefs
++import org.fossify.commons.extensions.isWeekPlannerFork
+ import org.fossify.commons.extensions.sharedPreferencesCallback
+ import java.text.SimpleDateFormat
+ import java.util.Calendar
+@@ -317,7 +318,7 @@ open class BaseConfig(val context: Context) {
+         set(lastUsedViewPagerPage) = prefs.edit().putInt(LAST_USED_VIEW_PAGER_PAGE, lastUsedViewPagerPage).apply()
+ 
+     var use24HourFormat: Boolean
+-        get() = prefs.getBoolean(USE_24_HOUR_FORMAT, DateFormat.is24HourFormat(context))
++        get() = prefs.getBoolean(USE_24_HOUR_FORMAT, context.isWeekPlannerFork() || DateFormat.is24HourFormat(context))
+         set(use24HourFormat) = prefs.edit().putBoolean(USE_24_HOUR_FORMAT, use24HourFormat).apply()
+ 
+     var isSundayFirst: Boolean
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index beea622..9cf1e1e 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -4,7 +4,7 @@ kotlin = "2.3.10"
+ kotlin-immutable-collections = "0.5.1"
+ #KSP
+ kotlinxSerializationJson = "1.11.0"
+-ksp = "2.3.10"
++ksp = "2.3.12"
+ #Detekt
+ detekt = "1.23.8"
+ detektCompose = "0.4.28"
+@@ -45,7 +45,7 @@ gson = "2.14.0"
+ #jodaTime
+ jodaTime = "2.14.3"
+ #Gradle
+-gradlePlugins-agp = "9.3.1"
++gradlePlugins-agp = "9.4.1"
+ #build
+ app-build-compileSDKVersion = "36"
+ app-build-targetSDK = "36"
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index 74d9983..ec68032 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -15,4 +15,4 @@ dependencyResolutionManagement {
+ }
+ rootProject.name = "Fossify-Commons"
+ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+-include(":commons", ":samples")
++include(":commons")

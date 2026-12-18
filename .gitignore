@@ -1,0 +1,9 @@
+*.apk
+*.jks
+*.keystore
+*.p12
+.env
+*.signing.env
+local.properties
+.gradle/
+build/

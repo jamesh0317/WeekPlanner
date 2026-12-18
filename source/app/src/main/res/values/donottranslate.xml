@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="package_name">net.jadeinternet.weekplanner</string>
+    <string name="app_name">Week Planner (independent Fossify Calendar fork)</string>
+    <string name="weekplanner_brand" translatable="false">Week Planner</string>
+</resources>
