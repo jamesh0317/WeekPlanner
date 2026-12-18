@@ -46,6 +46,7 @@ import org.fossify.calendar.helpers.PlannerWeather
 import org.fossify.calendar.helpers.TYPE_EVENT
 import org.fossify.calendar.helpers.TYPE_TASK
 import org.fossify.calendar.helpers.getActivityToOpen
+import org.fossify.calendar.helpers.plannerDayIndex
 import org.fossify.calendar.helpers.plannerEventTouchesDay
 import org.fossify.calendar.helpers.plannerWeekStart
 import org.fossify.calendar.models.Event
@@ -229,20 +230,25 @@ class WeekPlannerFragmentsHolder : MyFragmentHolder() {
         }
         val lists = mutableListOf<LinearLayout>()
         val infoPanel = makeInfoPanel()
+        val panelPosition = context.config.plannerPanelPosition
         // Four rows of two equally sized cells, including the final day.
         repeat(4) { rowIndex ->
-            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
+            }
             page.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
             repeat(2) { column ->
                 val slot = rowIndex * 2 + column
-                val card = if (slot != 1) {
-                    val index = if (slot == 0) 0 else slot - 1
+                val index = plannerDayIndex(slot, panelPosition)
+                val card = if (index != null) {
                     val (day, list) = makeDay(week.plusDays(index))
                     lists.add(list)
                     day
                 } else {
                     infoPanel.root
                 }
+                card.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
                 row.addView(card, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
                     setMargins(dp(2), dp(2), dp(2), dp(2))
                 })

@@ -1,3 +1,76 @@
+diff --git a/WEEKPLANNER_CHANGELOG.md b/WEEKPLANNER_CHANGELOG.md
+new file mode 100644
+index 0000000..5db276b
+--- /dev/null
++++ b/WEEKPLANNER_CHANGELOG.md
+@@ -0,0 +1,67 @@
++# Week Planner changelog
++
++Changes specific to this independent GPL-3.0 fork. See the original
++Fossify Calendar and Commons changelogs for upstream changes. Revisions
++wp1–wp8 are based on Calendar 1.12.2; wp1 was the initial prototype.
++
++## wp8
++
++- Default planner accent and launcher icon are Material Blue 700 (#1976D2);
++  the fixed-color theme is the initial default rather than system wallpaper colors.
++  Saved theme choices remain in effect.
++
++- Choose the information panel's position in Settings → Week Planner:
++  top right (default), top left, bottom right or bottom left.
++- The app and weekly home-screen widget share the position. All seven
++  equal-sized days remain in chronological order, starting on the chosen
++  first day of the week. A blank panel can also be moved.
++- The event list widget now opens Week Planner by default. Explicitly
++  selected views are retained.
++- Removed the nonfunctional app icon color setting and its Google Play
++  warning when selecting a theme. Theme changes no longer switch launcher
++  icon aliases; existing launcher icons and shortcuts are preserved.
++- Added a dedicated Week Planner changelog and release-specific GitHub notes.
++
++## wp7
++
++- Updated the About website, source code and known-issues links to the
++  Week Planner website and GitHub project.
++
++## wp6
++
++- Added independent information-panel settings for a live clock,
++  current date, ISO week number and optional Open-Meteo weather.
++- Added manual city/postal-code selection, Fahrenheit/Celsius,
++  shared hourly weather caching and cached-reading labels.
++- The weekly home-screen widget uses the same information preferences.
++
++## wp5
++
++- Moved the blank/Go to today panel to the top right in both views.
++
++## wp4
++
++- Moved the blank/Go to today panel to the top left in both views.
++
++## wp3
++
++- Replaced the summary with a simple optional Go to today shortcut.
++- Added the matching resizable weekly home-screen widget.
++- Made 24-hour time the default; improved the first-install calendar
++  permission and CalDAV selection flow without overriding saved choices.
++- Revised About links and retained upstream GPL attribution.
++
++## wp2
++
++- Made all seven day panels equal in size, with an optional weekly
++  summary in the eighth panel.
++- Added independent launcher branding and narrowly scoped recognition
++  of Week Planner in Commons, avoiding inherited fake-app and support
++  prompts.
++- Added release signing checks and automated signed build/publication.
++
++## wp1
++
++- Initial seven-day, two-column, paper-style Week Planner view.
++- Retained the existing event editor, calendar colors, week-start
++  preference, swipe navigation and Android calendar synchronization.
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
 index dfd9f15..b2f26ba 100644
 --- a/app/build.gradle.kts
@@ -304,7 +377,7 @@ index 4e4a2cd..9defc8c 100644
              android:exported="true"
              android:icon="@mipmap/ic_launcher_grey_black"
 diff --git a/app/src/main/kotlin/org/fossify/calendar/activities/MainActivity.kt b/app/src/main/kotlin/org/fossify/calendar/activities/MainActivity.kt
-index 5d6deaa..b579a86 100644
+index 5d6deaa..78ca7ab 100644
 --- a/app/src/main/kotlin/org/fossify/calendar/activities/MainActivity.kt
 +++ b/app/src/main/kotlin/org/fossify/calendar/activities/MainActivity.kt
 @@ -19,6 +19,7 @@ import org.fossify.calendar.adapters.EventListAdapter
@@ -348,15 +421,16 @@ index 5d6deaa..b579a86 100644
  import org.fossify.calendar.models.Event
  import org.fossify.calendar.models.ListEvent
  import org.fossify.calendar.models.ListItem
-@@ -152,6 +158,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -152,6 +158,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
      private var mStoredPrimaryColor = 0
      private var mStoredDayCode = ""
      private var mStoredFirstDayOfWeek = 0
 +    private var mStoredPlannerPanel = emptyList<Boolean>()
++    private var mStoredPlannerPanelPosition = -1
      private var mStoredMidnightSpan = true
      private var mStoredUse24HourFormat = false
      private var mStoredDimPastEvents = true
-@@ -171,6 +178,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -171,6 +179,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
      override fun onCreate(savedInstanceState: Bundle?) {
          super.onCreate(savedInstanceState)
          setContentView(binding.root)
@@ -366,7 +440,7 @@ index 5d6deaa..b579a86 100644
          appLaunched(org.fossify.calendar.BuildConfig.APPLICATION_ID)
          setupOptionsMenu()
          refreshMenuItems()
-@@ -180,7 +190,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -180,7 +191,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
  
          config.initializeHolidayManagementNotice(org.fossify.calendar.BuildConfig.VERSION_CODE)
          checkWhatsNewDialog()
@@ -375,7 +449,7 @@ index 5d6deaa..b579a86 100644
          binding.calendarFab.setOnClickListener {
              if (config.allowCreatingTasks) {
                  if (binding.fabExtendedOverlay.isVisible()) {
-@@ -213,6 +223,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -213,6 +224,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
  
          storeStateVariables()
  
@@ -383,7 +457,7 @@ index 5d6deaa..b579a86 100644
          if (!hasPermission(PERMISSION_WRITE_CALENDAR) || !hasPermission(PERMISSION_READ_CALENDAR)) {
              config.caldavSync = false
          }
-@@ -248,11 +259,56 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -248,11 +260,56 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
              refreshViewPager()
          }
  
@@ -441,26 +515,29 @@ index 5d6deaa..b579a86 100644
          if (mStoredTextColor != getProperTextColor() || mStoredBackgroundColor != getProperBackgroundColor() || mStoredPrimaryColor != getProperPrimaryColor()
              || mStoredDayCode != Formatter.getTodayCode() || mStoredDimPastEvents != config.dimPastEvents || mStoredDimCompletedTasks != config.dimCompletedTasks
              || mStoredHighlightWeekends != config.highlightWeekends || mStoredHighlightWeekendsColor != config.highlightWeekendsColor
-@@ -268,7 +324,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -268,7 +325,11 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
              }
          }
  
 -        if (config.storedView == WEEKLY_VIEW) {
-+        if (config.storedView == PLANNER_VIEW && mStoredPlannerPanel != config.plannerPanelPreferences()) {
++        if (config.storedView == PLANNER_VIEW && (mStoredPlannerPanel != config.plannerPanelPreferences()
++                || mStoredPlannerPanelPosition != config.plannerPanelPosition)
++        ) {
 +            updateViewPager(getCurrentFragment()?.getCurrentDate()?.let { Formatter.getDayCodeFromDateTime(it) })
 +        } else if (config.storedView == WEEKLY_VIEW || config.storedView == PLANNER_VIEW) {
              if (mStoredFirstDayOfWeek != config.firstDayOfWeek || mStoredUse24HourFormat != config.use24HourFormat
                  || mStoredMidnightSpan != config.showMidnightSpanningEventsAtTop || mStoredStartWeekWithCurrentDay != config.startWeekWithCurrentDay
              ) {
-@@ -407,6 +465,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -407,6 +468,8 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
          mStoredBackgroundColor = getProperBackgroundColor()
          config.apply {
              mStoredFirstDayOfWeek = firstDayOfWeek
 +            mStoredPlannerPanel = plannerPanelPreferences()
++            mStoredPlannerPanelPosition = plannerPanelPosition
              mStoredUse24HourFormat = use24HourFormat
              mStoredDimPastEvents = dimPastEvents
              mStoredDimCompletedTasks = dimCompletedTasks
-@@ -528,6 +587,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -528,6 +591,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
              if (viewToOpen != LAST_VIEW) {
                  config.storedView = viewToOpen
              }
@@ -468,7 +545,7 @@ index 5d6deaa..b579a86 100644
              updateViewPager(dayCodeToOpen)
              return true
          }
-@@ -601,6 +661,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -601,6 +665,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
          val items = arrayListOf(
              RadioItem(DAILY_VIEW, getString(R.string.daily_view)),
              RadioItem(WEEKLY_VIEW, getString(R.string.weekly_view)),
@@ -476,7 +553,7 @@ index 5d6deaa..b579a86 100644
              RadioItem(MONTHLY_VIEW, getString(R.string.monthly_view)),
              RadioItem(MONTHLY_DAILY_VIEW, getString(R.string.monthly_daily_view)),
              RadioItem(YEARLY_VIEW, getString(R.string.yearly_view)),
-@@ -1076,7 +1137,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -1076,7 +1141,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
      }
  
      private fun updateView(view: Int) {
@@ -485,7 +562,7 @@ index 5d6deaa..b579a86 100644
          val dateCode = getDateCodeToDisplay(view)
          config.storedView = view
          checkSwipeRefreshAvailability()
-@@ -1096,10 +1157,13 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -1096,10 +1161,13 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
  
          val fragmentDate = fragment.getCurrentDate()
          val viewOrder = arrayListOf(DAILY_VIEW, WEEKLY_VIEW, MONTHLY_VIEW, YEARLY_VIEW)
@@ -503,7 +580,7 @@ index 5d6deaa..b579a86 100644
  
          return if (fragmentDate != null && currentViewIndex <= newViewIndex) {
              getDateCodeFormatForView(newView, fragmentDate)
-@@ -1122,7 +1186,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -1122,7 +1190,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
          val fixedDayCode = fixDayCode(dayCode)
  
          when (config.storedView) {
@@ -512,7 +589,7 @@ index 5d6deaa..b579a86 100644
              WEEKLY_VIEW -> bundle.putString(
                  WEEK_START_DATE_TIME,
                  fixedDayCode ?: getFirstDayOfWeek(DateTime())
-@@ -1265,6 +1329,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -1265,6 +1333,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
          MONTHLY_DAILY_VIEW -> MonthDayFragmentsHolder()
          YEARLY_VIEW -> YearFragmentsHolder()
          EVENTS_LIST_VIEW -> EventListFragment()
@@ -520,7 +597,7 @@ index 5d6deaa..b579a86 100644
          else -> WeekFragmentsHolder()
      }
  
-@@ -1284,7 +1349,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -1284,7 +1353,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
  
          binding.calendarFab.beGoneIf(
              supportFragmentManager.backStackEntryCount == 0 &&
@@ -529,7 +606,7 @@ index 5d6deaa..b579a86 100644
          )
          if (supportFragmentManager.backStackEntryCount > 0) {
              showBackNavigationArrow()
-@@ -1557,7 +1622,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
+@@ -1557,7 +1626,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
  
      private fun checkSwipeRefreshAvailability() {
          binding.swipeRefreshLayout.isEnabled =
@@ -539,7 +616,7 @@ index 5d6deaa..b579a86 100644
              binding.swipeRefreshLayout.isRefreshing = false
          }
 diff --git a/app/src/main/kotlin/org/fossify/calendar/activities/SettingsActivity.kt b/app/src/main/kotlin/org/fossify/calendar/activities/SettingsActivity.kt
-index 24a9881..ad17e05 100644
+index 24a9881..2d2304f 100644
 --- a/app/src/main/kotlin/org/fossify/calendar/activities/SettingsActivity.kt
 +++ b/app/src/main/kotlin/org/fossify/calendar/activities/SettingsActivity.kt
 @@ -6,6 +6,9 @@ import android.content.Intent
@@ -560,11 +637,16 @@ index 24a9881..ad17e05 100644
  import org.fossify.calendar.helpers.ALLOW_CHANGING_TIME_ZONES
  import org.fossify.calendar.helpers.ALLOW_CREATING_TASKS
  import org.fossify.calendar.helpers.ALLOW_CUSTOMIZE_DAY_COUNT
-@@ -65,6 +69,14 @@ import org.fossify.calendar.helpers.START_WEEK_WITH_CURRENT_DAY
+@@ -65,6 +69,19 @@ import org.fossify.calendar.helpers.START_WEEK_WITH_CURRENT_DAY
  import org.fossify.calendar.helpers.USE_PREVIOUS_EVENT_REMINDERS
  import org.fossify.calendar.helpers.VIBRATE
  import org.fossify.calendar.helpers.WEEKLY_VIEW
 +import org.fossify.calendar.helpers.PLANNER_VIEW
++import org.fossify.calendar.helpers.PLANNER_PANEL_POSITION
++import org.fossify.calendar.helpers.PLANNER_PANEL_TOP_LEFT
++import org.fossify.calendar.helpers.PLANNER_PANEL_TOP_RIGHT
++import org.fossify.calendar.helpers.PLANNER_PANEL_BOTTOM_LEFT
++import org.fossify.calendar.helpers.PLANNER_PANEL_BOTTOM_RIGHT
 +import org.fossify.calendar.helpers.PLANNER_SHOW_TODAY_SHORTCUT
 +import org.fossify.calendar.helpers.PLANNER_SHOW_CLOCK
 +import org.fossify.calendar.helpers.PLANNER_SHOW_DATE
@@ -575,7 +657,17 @@ index 24a9881..ad17e05 100644
  import org.fossify.calendar.helpers.WEEK_NUMBERS
  import org.fossify.calendar.helpers.YEARLY_VIEW
  import org.fossify.calendar.models.CalendarEntity
-@@ -90,6 +102,7 @@ import org.fossify.commons.extensions.getProperBackgroundColor
+@@ -78,9 +95,7 @@ import org.fossify.commons.dialogs.SelectAlarmSoundDialog
+ import org.fossify.commons.extensions.beGone
+ import org.fossify.commons.extensions.beGoneIf
+ import org.fossify.commons.extensions.beVisibleIf
+-import org.fossify.commons.extensions.checkAppIconColor
+ import org.fossify.commons.extensions.formatMinutesToTimeString
+-import org.fossify.commons.extensions.getAppIconColors
+ import org.fossify.commons.extensions.getDayOfWeekString
+ import org.fossify.commons.extensions.getDefaultAlarmSound
+ import org.fossify.commons.extensions.getFileOutputStream
+@@ -90,6 +105,7 @@ import org.fossify.commons.extensions.getProperBackgroundColor
  import org.fossify.commons.extensions.getProperPrimaryColor
  import org.fossify.commons.extensions.getTimePickerDialogTheme
  import org.fossify.commons.extensions.hideKeyboard
@@ -583,16 +675,17 @@ index 24a9881..ad17e05 100644
  import org.fossify.commons.extensions.isDynamicTheme
  import org.fossify.commons.extensions.openNotificationSettings
  import org.fossify.commons.extensions.setFillWithStroke
-@@ -198,6 +211,8 @@ class SettingsActivity : SimpleActivity() {
+@@ -198,6 +214,9 @@ class SettingsActivity : SimpleActivity() {
          setupMidnightSpanEvents()
          setupAllowCustomizeDayCount()
          setupStartWeekWithCurrentDay()
++        setupPlannerPanelPosition()
 +        setupPlannerTodayShortcut()
 +        setupPlannerInfoPanel()
          setupVibrate()
          setupReminderSound()
          setupReminderAudioStream()
-@@ -237,6 +252,7 @@ class SettingsActivity : SimpleActivity() {
+@@ -237,6 +256,7 @@ class SettingsActivity : SimpleActivity() {
              binding.settingsCaldavLabel,
              binding.settingsNewEventsLabel,
              binding.settingsWeeklyViewLabel,
@@ -600,10 +693,42 @@ index 24a9881..ad17e05 100644
              binding.settingsMonthlyViewLabel,
              binding.settingsEventListsLabel,
              binding.settingsWidgetsLabel,
-@@ -609,6 +625,145 @@ class SettingsActivity : SimpleActivity() {
+@@ -504,6 +524,7 @@ class SettingsActivity : SimpleActivity() {
+                 val firstDayOfWeek = any as Int
+                 config.firstDayOfWeek = firstDayOfWeek
+                 settingsStartWeekOn.text = getDayOfWeekString(firstDayOfWeek)
++                updatePlannerWidget()
+             }
+         }
+     }
+@@ -609,6 +630,169 @@ class SettingsActivity : SimpleActivity() {
          }
      }
  
++    private fun plannerPanelPositionText(position: Int) = getString(when (position) {
++        PLANNER_PANEL_TOP_LEFT -> R.string.planner_panel_top_left
++        PLANNER_PANEL_BOTTOM_LEFT -> R.string.planner_panel_bottom_left
++        PLANNER_PANEL_BOTTOM_RIGHT -> R.string.planner_panel_bottom_right
++        else -> R.string.planner_panel_top_right
++    })
++
++    private fun setupPlannerPanelPosition() = binding.apply {
++        settingsPlannerPanelPosition.text = plannerPanelPositionText(config.plannerPanelPosition)
++        settingsPlannerPanelPositionHolder.setOnClickListener {
++            val items = arrayListOf(
++                RadioItem(PLANNER_PANEL_TOP_RIGHT, plannerPanelPositionText(PLANNER_PANEL_TOP_RIGHT)),
++                RadioItem(PLANNER_PANEL_TOP_LEFT, plannerPanelPositionText(PLANNER_PANEL_TOP_LEFT)),
++                RadioItem(PLANNER_PANEL_BOTTOM_RIGHT, plannerPanelPositionText(PLANNER_PANEL_BOTTOM_RIGHT)),
++                RadioItem(PLANNER_PANEL_BOTTOM_LEFT, plannerPanelPositionText(PLANNER_PANEL_BOTTOM_LEFT))
++            )
++            RadioGroupDialog(this@SettingsActivity, items, config.plannerPanelPosition) {
++                config.plannerPanelPosition = it as Int
++                settingsPlannerPanelPosition.text = plannerPanelPositionText(config.plannerPanelPosition)
++                updatePlannerWidget()
++            }
++        }
++    }
++
 +    private fun setupPlannerTodayShortcut() = binding.apply {
 +        settingsPlannerTodayShortcut.isChecked = config.plannerShowTodayShortcut
 +        settingsPlannerTodayShortcutHolder.setOnClickListener { settingsPlannerTodayShortcut.toggle() }
@@ -746,7 +871,7 @@ index 24a9881..ad17e05 100644
      private fun setupWeekNumbers() = binding.apply {
          settingsWeekNumbers.isChecked = config.showWeekNumbers
          settingsWeekNumbersHolder.setOnClickListener {
-@@ -856,6 +1011,7 @@ class SettingsActivity : SimpleActivity() {
+@@ -856,6 +1040,7 @@ class SettingsActivity : SimpleActivity() {
              val items = arrayListOf(
                  RadioItem(DAILY_VIEW, getString(R.string.daily_view)),
                  RadioItem(WEEKLY_VIEW, getString(R.string.weekly_view)),
@@ -754,7 +879,7 @@ index 24a9881..ad17e05 100644
                  RadioItem(MONTHLY_VIEW, getString(R.string.monthly_view)),
                  RadioItem(MONTHLY_DAILY_VIEW, getString(R.string.monthly_daily_view)),
                  RadioItem(YEARLY_VIEW, getString(R.string.yearly_view)),
-@@ -879,6 +1035,7 @@ class SettingsActivity : SimpleActivity() {
+@@ -879,6 +1064,7 @@ class SettingsActivity : SimpleActivity() {
          when (config.listWidgetViewToOpen) {
              DAILY_VIEW -> R.string.daily_view
              WEEKLY_VIEW -> R.string.weekly_view
@@ -762,10 +887,17 @@ index 24a9881..ad17e05 100644
              MONTHLY_VIEW -> R.string.monthly_view
              MONTHLY_DAILY_VIEW -> R.string.monthly_daily_view
              YEARLY_VIEW -> R.string.yearly_view
-@@ -1125,6 +1282,12 @@ class SettingsActivity : SimpleActivity() {
+@@ -1119,12 +1305,18 @@ class SettingsActivity : SimpleActivity() {
+                 put(BACKGROUND_COLOR, config.backgroundColor)
+                 put(PRIMARY_COLOR, config.primaryColor)
+                 put(ACCENT_COLOR, config.accentColor)
+-                put(APP_ICON_COLOR, config.appIconColor)
+                 put(USE_ENGLISH, config.useEnglish)
+                 put(WAS_USE_ENGLISH_TOGGLED, config.wasUseEnglishToggled)
                  put(WIDGET_BG_COLOR, config.widgetBgColor)
                  put(WIDGET_TEXT_COLOR, config.widgetTextColor)
                  put(WEEK_NUMBERS, config.showWeekNumbers)
++                put(PLANNER_PANEL_POSITION, config.plannerPanelPosition)
 +                put(PLANNER_SHOW_TODAY_SHORTCUT, config.plannerShowTodayShortcut)
 +                put(PLANNER_SHOW_CLOCK, config.plannerShowClock)
 +                put(PLANNER_SHOW_DATE, config.plannerShowDate)
@@ -775,10 +907,24 @@ index 24a9881..ad17e05 100644
                  put(START_WEEKLY_AT, config.startWeeklyAt)
                  put(SHOW_MIDNIGHT_SPANNING_EVENTS_AT_TOP, config.showMidnightSpanningEventsAtTop)
                  put(ALLOW_CUSTOMIZE_DAY_COUNT, config.allowCustomizeDayCount)
-@@ -1238,6 +1401,12 @@ class SettingsActivity : SimpleActivity() {
+@@ -1226,18 +1418,20 @@ class SettingsActivity : SimpleActivity() {
+                 BACKGROUND_COLOR -> config.backgroundColor = value.toInt()
+                 PRIMARY_COLOR -> config.primaryColor = value.toInt()
+                 ACCENT_COLOR -> config.accentColor = value.toInt()
+-                APP_ICON_COLOR -> {
+-                    if (getAppIconColors().contains(value.toInt())) {
+-                        config.appIconColor = value.toInt()
+-                        checkAppIconColor()
+-                    }
+-                }
++                APP_ICON_COLOR -> Unit // Ignore obsolete icon-color entries in older settings backups.
+ 
+                 USE_ENGLISH -> config.useEnglish = value.toBoolean()
+                 WAS_USE_ENGLISH_TOGGLED -> config.wasUseEnglishToggled = value.toBoolean()
                  WIDGET_BG_COLOR -> config.widgetBgColor = value.toInt()
                  WIDGET_TEXT_COLOR -> config.widgetTextColor = value.toInt()
                  WEEK_NUMBERS -> config.showWeekNumbers = value.toBoolean()
++                PLANNER_PANEL_POSITION -> config.plannerPanelPosition = value.toInt()
 +                PLANNER_SHOW_TODAY_SHORTCUT -> config.plannerShowTodayShortcut = value.toBoolean()
 +                PLANNER_SHOW_CLOCK -> config.plannerShowClock = value.toBoolean()
 +                PLANNER_SHOW_DATE -> config.plannerShowDate = value.toBoolean()
@@ -920,10 +1066,10 @@ index f9dd6af..efea53a 100644
  fun Context.updateListWidget() {
 diff --git a/app/src/main/kotlin/org/fossify/calendar/fragments/WeekPlannerFragmentsHolder.kt b/app/src/main/kotlin/org/fossify/calendar/fragments/WeekPlannerFragmentsHolder.kt
 new file mode 100644
-index 0000000..cb79e44
+index 0000000..07c65e4
 --- /dev/null
 +++ b/app/src/main/kotlin/org/fossify/calendar/fragments/WeekPlannerFragmentsHolder.kt
-@@ -0,0 +1,488 @@
+@@ -0,0 +1,494 @@
 +package org.fossify.calendar.fragments
 +
 +import android.content.Intent
@@ -972,6 +1118,7 @@ index 0000000..cb79e44
 +import org.fossify.calendar.helpers.TYPE_EVENT
 +import org.fossify.calendar.helpers.TYPE_TASK
 +import org.fossify.calendar.helpers.getActivityToOpen
++import org.fossify.calendar.helpers.plannerDayIndex
 +import org.fossify.calendar.helpers.plannerEventTouchesDay
 +import org.fossify.calendar.helpers.plannerWeekStart
 +import org.fossify.calendar.models.Event
@@ -1155,20 +1302,25 @@ index 0000000..cb79e44
 +        }
 +        val lists = mutableListOf<LinearLayout>()
 +        val infoPanel = makeInfoPanel()
++        val panelPosition = context.config.plannerPanelPosition
 +        // Four rows of two equally sized cells, including the final day.
 +        repeat(4) { rowIndex ->
-+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
++            val row = LinearLayout(context).apply {
++                orientation = LinearLayout.HORIZONTAL
++                layoutDirection = View.LAYOUT_DIRECTION_LTR
++            }
 +            page.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 +            repeat(2) { column ->
 +                val slot = rowIndex * 2 + column
-+                val card = if (slot != 1) {
-+                    val index = if (slot == 0) 0 else slot - 1
++                val index = plannerDayIndex(slot, panelPosition)
++                val card = if (index != null) {
 +                    val (day, list) = makeDay(week.plusDays(index))
 +                    lists.add(list)
 +                    day
 +                } else {
 +                    infoPanel.root
 +                }
++                card.layoutDirection = View.LAYOUT_DIRECTION_LOCALE
 +                row.addView(card, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
 +                    setMargins(dp(2), dp(2), dp(2), dp(2))
 +                })
@@ -1413,10 +1565,10 @@ index 0000000..cb79e44
 +    }
 +}
 diff --git a/app/src/main/kotlin/org/fossify/calendar/helpers/Config.kt b/app/src/main/kotlin/org/fossify/calendar/helpers/Config.kt
-index 530eb0f..f4f2556 100644
+index 530eb0f..b4d2a14 100644
 --- a/app/src/main/kotlin/org/fossify/calendar/helpers/Config.kt
 +++ b/app/src/main/kotlin/org/fossify/calendar/helpers/Config.kt
-@@ -10,12 +10,42 @@ import org.fossify.commons.extensions.getDefaultAlarmTitle
+@@ -10,12 +10,46 @@ import org.fossify.commons.extensions.getDefaultAlarmTitle
  import org.fossify.commons.helpers.BaseConfig
  import org.fossify.commons.helpers.DAY_MINUTES
  import org.fossify.commons.helpers.YEAR_SECONDS
@@ -1427,6 +1579,10 @@ index 530eb0f..f4f2556 100644
          fun newInstance(context: Context) = Config(context)
      }
  
++    var plannerPanelPosition: Int
++        get() = normalizePlannerPanelPosition(prefs.getInt(PLANNER_PANEL_POSITION, PLANNER_PANEL_TOP_RIGHT))
++        set(value) = prefs.edit().putInt(PLANNER_PANEL_POSITION, normalizePlannerPanelPosition(value)).apply()
++
 +    var plannerShowTodayShortcut: Boolean
 +        get() = prefs.getBoolean(PLANNER_SHOW_TODAY_SHORTCUT, true)
 +        set(show) = prefs.edit().putBoolean(PLANNER_SHOW_TODAY_SHORTCUT, show).apply()
@@ -1459,7 +1615,7 @@ index 530eb0f..f4f2556 100644
      var showWeekNumbers: Boolean
          get() = prefs.getBoolean(WEEK_NUMBERS, false)
          set(showWeekNumbers) = prefs.edit().putBoolean(WEEK_NUMBERS, showWeekNumbers).apply()
-@@ -70,7 +100,7 @@ class Config(context: Context) : BaseConfig(context) {
+@@ -70,7 +104,7 @@ class Config(context: Context) : BaseConfig(context) {
              .putLong(LAST_REMINDER_CHANNEL_ID, lastReminderChannel).apply()
  
      var storedView: Int
@@ -1468,7 +1624,12 @@ index 530eb0f..f4f2556 100644
          set(view) = prefs.edit().putInt(VIEW, view).apply()
  
      var lastEventReminderMinutes1: Int
-@@ -143,6 +173,9 @@ class Config(context: Context) : BaseConfig(context) {
+@@ -139,10 +173,13 @@ class Config(context: Context) : BaseConfig(context) {
+             .commit()
+ 
+     var listWidgetViewToOpen: Int
+-        get() = prefs.getInt(LIST_WIDGET_VIEW_TO_OPEN, DAILY_VIEW)
++        get() = prefs.getInt(LIST_WIDGET_VIEW_TO_OPEN, PLANNER_VIEW)
          set(viewToOpenFromListWidget) = prefs.edit()
              .putInt(LIST_WIDGET_VIEW_TO_OPEN, viewToOpenFromListWidget).apply()
  
@@ -1479,14 +1640,15 @@ index 530eb0f..f4f2556 100644
          get() = prefs.getBoolean(CALDAV_SYNC, false)
          set(caldavSync) {
 diff --git a/app/src/main/kotlin/org/fossify/calendar/helpers/Constants.kt b/app/src/main/kotlin/org/fossify/calendar/helpers/Constants.kt
-index edaf525..998df80 100644
+index edaf525..7dbcc32 100644
 --- a/app/src/main/kotlin/org/fossify/calendar/helpers/Constants.kt
 +++ b/app/src/main/kotlin/org/fossify/calendar/helpers/Constants.kt
-@@ -51,6 +51,13 @@ const val WEEKLY_VIEW = 4
+@@ -51,6 +51,14 @@ const val WEEKLY_VIEW = 4
  const val DAILY_VIEW = 5
  const val LAST_VIEW = 6
  const val MONTHLY_DAILY_VIEW = 7
 +const val PLANNER_VIEW = 8
++const val PLANNER_PANEL_POSITION = "planner_panel_position"
 +const val PLANNER_SHOW_TODAY_SHORTCUT = "planner_show_today_shortcut"
 +const val PLANNER_SHOW_CLOCK = "planner_show_clock"
 +const val PLANNER_SHOW_DATE = "planner_show_date"
@@ -1498,10 +1660,10 @@ index edaf525..998df80 100644
  const val REMINDER_DEFAULT_VALUE = "$REMINDER_OFF,$REMINDER_OFF,$REMINDER_OFF"
 diff --git a/app/src/main/kotlin/org/fossify/calendar/helpers/MyWidgetPlannerProvider.kt b/app/src/main/kotlin/org/fossify/calendar/helpers/MyWidgetPlannerProvider.kt
 new file mode 100644
-index 0000000..f131b5f
+index 0000000..049c092
 --- /dev/null
 +++ b/app/src/main/kotlin/org/fossify/calendar/helpers/MyWidgetPlannerProvider.kt
-@@ -0,0 +1,194 @@
+@@ -0,0 +1,200 @@
 +package org.fossify.calendar.helpers
 +
 +import android.app.PendingIntent
@@ -1582,7 +1744,13 @@ index 0000000..f131b5f
 +
 +    private fun render(context: Context, manager: AppWidgetManager, id: Int, week: DateTime, now: DateTime, events: List<Event>) {
 +        val config = context.config
-+        val views = RemoteViews(context.packageName, R.layout.widget_week_planner)
++        val layout = when (config.plannerPanelPosition) {
++            PLANNER_PANEL_TOP_LEFT -> R.layout.widget_week_planner_top_left
++            PLANNER_PANEL_BOTTOM_LEFT -> R.layout.widget_week_planner_bottom_left
++            PLANNER_PANEL_BOTTOM_RIGHT -> R.layout.widget_week_planner_bottom_right
++            else -> R.layout.widget_week_planner
++        }
++        val views = RemoteViews(context.packageName, layout)
 +        val foreground = config.widgetTextColor
 +        val primary = context.getProperPrimaryColor()
 +        val font = (context.getWidgetFontSize() - 2f).coerceIn(10f, 15f)
@@ -1698,13 +1866,34 @@ index 0000000..f131b5f
 +}
 diff --git a/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerDates.kt b/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerDates.kt
 new file mode 100644
-index 0000000..0171c0b
+index 0000000..3ff1513
 --- /dev/null
 +++ b/app/src/main/kotlin/org/fossify/calendar/helpers/PlannerDates.kt
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,44 @@
 +package org.fossify.calendar.helpers
 +
 +import org.joda.time.DateTime
++
++// Physical corners in the four-row, two-column planner grid (row-major).
++internal const val PLANNER_PANEL_TOP_LEFT = 0
++internal const val PLANNER_PANEL_TOP_RIGHT = 1
++internal const val PLANNER_PANEL_BOTTOM_LEFT = 6
++internal const val PLANNER_PANEL_BOTTOM_RIGHT = 7
++
++internal fun normalizePlannerPanelPosition(position: Int): Int = when (position) {
++    PLANNER_PANEL_TOP_LEFT, PLANNER_PANEL_TOP_RIGHT, PLANNER_PANEL_BOTTOM_LEFT, PLANNER_PANEL_BOTTOM_RIGHT -> position
++    else -> PLANNER_PANEL_TOP_RIGHT
++}
++
++/** Null denotes the information panel; the other seven slots retain chronological order. */
++internal fun plannerDayIndex(slot: Int, position: Int): Int? {
++    val panel = normalizePlannerPanelPosition(position)
++    return when {
++        slot == panel -> null
++        slot < panel -> slot
++        else -> slot - 1
++    }
++}
 +
 +/** The planner always uses seven calendar days, independently of the hourly view's day count. */
 +internal fun plannerWeekStart(date: DateTime, firstDayOfWeek: Int): DateTime =
@@ -1979,6 +2168,15 @@ index 0000000..ff4ac8d
 +        return Result.success()
 +    }
 +}
+diff --git a/app/src/main/res/drawable/ic_launcher_background.xml b/app/src/main/res/drawable/ic_launcher_background.xml
+index 23fadeb..859a892 100644
+--- a/app/src/main/res/drawable/ic_launcher_background.xml
++++ b/app/src/main/res/drawable/ic_launcher_background.xml
+@@ -1,3 +1,3 @@
+ <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
+-    <path android:fillColor="#106d20" android:pathData="M0 0h512v512H0z"/>
++    <path android:fillColor="#1976D2" android:pathData="M0 0h512v512H0z"/>
+ </vector>
 diff --git a/app/src/main/res/drawable/ic_launcher_foreground.xml b/app/src/main/res/drawable/ic_launcher_foreground.xml
 index bbf5085..7a8f210 100644
 --- a/app/src/main/res/drawable/ic_launcher_foreground.xml
@@ -2022,10 +2220,10 @@ index 0000000..403434a
 +    <corners android:radius="5dp" />
 +</shape>
 diff --git a/app/src/main/res/layout/activity_settings.xml b/app/src/main/res/layout/activity_settings.xml
-index 803696d..1556c8a 100644
+index 803696d..b319b05 100644
 --- a/app/src/main/res/layout/activity_settings.xml
 +++ b/app/src/main/res/layout/activity_settings.xml
-@@ -682,6 +682,145 @@
+@@ -682,6 +682,168 @@
                  android:id="@+id/settings_weekly_view_divider"
                  layout="@layout/divider" />
  
@@ -2035,6 +2233,29 @@ index 803696d..1556c8a 100644
 +                android:layout_width="match_parent"
 +                android:layout_height="wrap_content"
 +                android:text="@string/planner_week_view" />
++
++            <RelativeLayout
++                android:id="@+id/settings_planner_panel_position_holder"
++                style="@style/SettingsHolderTextViewStyle"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content">
++
++                <org.fossify.commons.views.MyTextView
++                    android:id="@+id/settings_planner_panel_position_label"
++                    style="@style/SettingsTextLabelStyle"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:text="@string/planner_panel_position" />
++
++                <org.fossify.commons.views.MyTextView
++                    android:id="@+id/settings_planner_panel_position"
++                    style="@style/SettingsTextValueStyle"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_below="@+id/settings_planner_panel_position_label"
++                    tools:text="@string/planner_panel_top_right" />
++
++            </RelativeLayout>
 +
 +            <RelativeLayout
 +                android:id="@+id/settings_planner_today_shortcut_holder"
@@ -2171,7 +2392,16 @@ index 803696d..1556c8a 100644
              <TextView
                  android:id="@+id/settings_monthly_view_label"
                  style="@style/SettingsSectionLabelStyle"
-@@ -978,9 +1117,11 @@
+@@ -836,7 +998,7 @@
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+                     android:layout_below="@+id/settings_list_widget_view_to_open_label"
+-                    tools:text="@string/daily_view" />
++                    tools:text="@string/planner_week_view" />
+ 
+             </RelativeLayout>
+ 
+@@ -978,9 +1140,11 @@
  
              </RelativeLayout>
  
@@ -2225,12 +2455,13 @@ index 0000000..a52262e
 +    android:textSize="12sp" />
 diff --git a/app/src/main/res/layout/widget_week_planner.xml b/app/src/main/res/layout/widget_week_planner.xml
 new file mode 100644
-index 0000000..686a415
+index 0000000..92764b8
 --- /dev/null
 +++ b/app/src/main/res/layout/widget_week_planner.xml
-@@ -0,0 +1,291 @@
+@@ -0,0 +1,304 @@
 +<?xml version="1.0" encoding="utf-8"?>
-+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<LinearLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
 +    android:id="@+id/planner_widget_root"
 +    android:layout_width="match_parent"
 +    android:layout_height="match_parent"
@@ -2241,7 +2472,8 @@ index 0000000..686a415
 +        android:layout_width="match_parent"
 +        android:layout_height="0dp"
 +        android:layout_weight="1"
-+        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
 +        <LinearLayout
 +            android:id="@+id/planner_widget_day_0"
 +            android:layout_width="0dp"
@@ -2250,7 +2482,8 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:background="@drawable/widget_planner_outline"
 +            android:orientation="vertical"
-+            android:padding="2dp">
++            android:padding="2dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_header_0"
 +                android:layout_width="match_parent"
@@ -2277,7 +2510,8 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:orientation="vertical"
 +            android:paddingStart="5dp"
-+            android:paddingEnd="3dp">
++            android:paddingEnd="3dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_today"
 +                android:layout_width="match_parent"
@@ -2343,7 +2577,8 @@ index 0000000..686a415
 +        android:layout_width="match_parent"
 +        android:layout_height="0dp"
 +        android:layout_weight="1"
-+        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
 +        <LinearLayout
 +            android:id="@+id/planner_widget_day_1"
 +            android:layout_width="0dp"
@@ -2352,7 +2587,8 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:background="@drawable/widget_planner_outline"
 +            android:orientation="vertical"
-+            android:padding="2dp">
++            android:padding="2dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_header_1"
 +                android:layout_width="match_parent"
@@ -2379,7 +2615,8 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:background="@drawable/widget_planner_outline"
 +            android:orientation="vertical"
-+            android:padding="2dp">
++            android:padding="2dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_header_2"
 +                android:layout_width="match_parent"
@@ -2403,7 +2640,8 @@ index 0000000..686a415
 +        android:layout_width="match_parent"
 +        android:layout_height="0dp"
 +        android:layout_weight="1"
-+        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
 +        <LinearLayout
 +            android:id="@+id/planner_widget_day_3"
 +            android:layout_width="0dp"
@@ -2412,7 +2650,8 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:background="@drawable/widget_planner_outline"
 +            android:orientation="vertical"
-+            android:padding="2dp">
++            android:padding="2dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_header_3"
 +                android:layout_width="match_parent"
@@ -2439,7 +2678,8 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:background="@drawable/widget_planner_outline"
 +            android:orientation="vertical"
-+            android:padding="2dp">
++            android:padding="2dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_header_4"
 +                android:layout_width="match_parent"
@@ -2463,7 +2703,8 @@ index 0000000..686a415
 +        android:layout_width="match_parent"
 +        android:layout_height="0dp"
 +        android:layout_weight="1"
-+        android:orientation="horizontal">
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
 +        <LinearLayout
 +            android:id="@+id/planner_widget_day_5"
 +            android:layout_width="0dp"
@@ -2472,7 +2713,8 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:background="@drawable/widget_planner_outline"
 +            android:orientation="vertical"
-+            android:padding="2dp">
++            android:padding="2dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_header_5"
 +                android:layout_width="match_parent"
@@ -2499,7 +2741,938 @@ index 0000000..686a415
 +            android:layout_margin="2dp"
 +            android:background="@drawable/widget_planner_outline"
 +            android:orientation="vertical"
-+            android:padding="2dp">
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_6"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_6"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/widget_week_planner_bottom_left.xml b/app/src/main/res/layout/widget_week_planner_bottom_left.xml
+new file mode 100644
+index 0000000..bc07f4b
+--- /dev/null
++++ b/app/src/main/res/layout/widget_week_planner_bottom_left.xml
+@@ -0,0 +1,304 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/planner_widget_root"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="vertical"
++    android:padding="4dp"
++    android:background="#202020">
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_0"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_0"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_0"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_1"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_1"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_1"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_2"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_2"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_2"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_3"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_3"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_3"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_4"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_4"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_4"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_5"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_5"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_5"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_info_panel"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:orientation="vertical"
++            android:paddingStart="5dp"
++            android:paddingEnd="3dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_today"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="12sp"
++                android:text="@string/go_to_today"
++                android:textStyle="bold" />
++            <TextClock
++                android:id="@+id/planner_widget_clock"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="18sp"
++                android:format12Hour="h:mm a"
++                android:format24Hour="HH:mm"
++                android:textStyle="bold" />
++            <TextClock
++                android:id="@+id/planner_widget_date"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:format12Hour="EEE, MMM d"
++                android:format24Hour="EEE, MMM d" />
++            <TextView
++                android:id="@+id/planner_widget_week"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:visibility="gone" />
++            <TextView
++                android:id="@+id/planner_widget_weather"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:visibility="gone" />
++            <TextView
++                android:id="@+id/planner_widget_weather_credit"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="9sp"
++                android:text="@string/planner_weather_short_credit"
++                android:visibility="gone" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_6"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_6"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_6"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/widget_week_planner_bottom_right.xml b/app/src/main/res/layout/widget_week_planner_bottom_right.xml
+new file mode 100644
+index 0000000..ccf8d14
+--- /dev/null
++++ b/app/src/main/res/layout/widget_week_planner_bottom_right.xml
+@@ -0,0 +1,304 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/planner_widget_root"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="vertical"
++    android:padding="4dp"
++    android:background="#202020">
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_0"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_0"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_0"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_1"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_1"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_1"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_2"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_2"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_2"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_3"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_3"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_3"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_4"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_4"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_4"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_5"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_5"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_5"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_6"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_6"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_6"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_info_panel"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:orientation="vertical"
++            android:paddingStart="5dp"
++            android:paddingEnd="3dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_today"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="12sp"
++                android:text="@string/go_to_today"
++                android:textStyle="bold" />
++            <TextClock
++                android:id="@+id/planner_widget_clock"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="18sp"
++                android:format12Hour="h:mm a"
++                android:format24Hour="HH:mm"
++                android:textStyle="bold" />
++            <TextClock
++                android:id="@+id/planner_widget_date"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:format12Hour="EEE, MMM d"
++                android:format24Hour="EEE, MMM d" />
++            <TextView
++                android:id="@+id/planner_widget_week"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:visibility="gone" />
++            <TextView
++                android:id="@+id/planner_widget_weather"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:visibility="gone" />
++            <TextView
++                android:id="@+id/planner_widget_weather_credit"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="9sp"
++                android:text="@string/planner_weather_short_credit"
++                android:visibility="gone" />
++        </LinearLayout>
++    </LinearLayout>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/widget_week_planner_top_left.xml b/app/src/main/res/layout/widget_week_planner_top_left.xml
+new file mode 100644
+index 0000000..5f2e61a
+--- /dev/null
++++ b/app/src/main/res/layout/widget_week_planner_top_left.xml
+@@ -0,0 +1,304 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/planner_widget_root"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="vertical"
++    android:padding="4dp"
++    android:background="#202020">
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_info_panel"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:orientation="vertical"
++            android:paddingStart="5dp"
++            android:paddingEnd="3dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_today"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="12sp"
++                android:text="@string/go_to_today"
++                android:textStyle="bold" />
++            <TextClock
++                android:id="@+id/planner_widget_clock"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="18sp"
++                android:format12Hour="h:mm a"
++                android:format24Hour="HH:mm"
++                android:textStyle="bold" />
++            <TextClock
++                android:id="@+id/planner_widget_date"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:format12Hour="EEE, MMM d"
++                android:format24Hour="EEE, MMM d" />
++            <TextView
++                android:id="@+id/planner_widget_week"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:visibility="gone" />
++            <TextView
++                android:id="@+id/planner_widget_weather"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="11sp"
++                android:visibility="gone" />
++            <TextView
++                android:id="@+id/planner_widget_weather_credit"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:includeFontPadding="false"
++                android:singleLine="true"
++                android:ellipsize="end"
++                android:textSize="9sp"
++                android:text="@string/planner_weather_short_credit"
++                android:visibility="gone" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_0"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_0"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_0"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_1"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_1"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_1"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_2"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_2"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_2"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_3"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_3"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_3"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_4"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_4"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_4"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++    </LinearLayout>
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1"
++        android:orientation="horizontal"
++        android:layoutDirection="ltr">
++        <LinearLayout
++            android:id="@+id/planner_widget_day_5"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
++            <TextView
++                android:id="@+id/planner_widget_header_5"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:singleLine="true"
++                android:paddingStart="3dp"
++                android:paddingEnd="3dp"
++                android:paddingTop="3dp"
++                android:paddingBottom="3dp"
++                android:textSize="12sp"
++                android:textStyle="bold" />
++            <LinearLayout
++                android:id="@+id/planner_widget_events_5"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:orientation="vertical" />
++        </LinearLayout>
++        <LinearLayout
++            android:id="@+id/planner_widget_day_6"
++            android:layout_width="0dp"
++            android:layout_height="match_parent"
++            android:layout_weight="1"
++            android:layout_margin="2dp"
++            android:background="@drawable/widget_planner_outline"
++            android:orientation="vertical"
++            android:padding="2dp"
++            android:layoutDirection="locale">
 +            <TextView
 +                android:id="@+id/planner_widget_header_6"
 +                android:layout_width="match_parent"
@@ -2534,10 +3707,10 @@ index 912cbf3..b9a62ed 100644
 +    <string name="weekplanner_brand" translatable="false">Week Planner</string>
  </resources>
 diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
-index 2bf4049..f251ffa 100644
+index 2bf4049..825fdfd 100644
 --- a/app/src/main/res/values/strings.xml
 +++ b/app/src/main/res/values/strings.xml
-@@ -4,6 +4,50 @@
+@@ -4,6 +4,55 @@
      <string name="change_view">Change view</string>
      <string name="daily_view">Daily view</string>
      <string name="weekly_view">Weekly view</string>
@@ -2546,6 +3719,11 @@ index 2bf4049..f251ffa 100644
 +    <string name="planner_next_week">Go to next week</string>
 +    <string name="planner_add_event">Add event on %1$s</string>
 +    <string name="planner_untitled_event">Untitled event</string>
++    <string name="planner_panel_position">Information panel position</string>
++    <string name="planner_panel_top_right">Top right</string>
++    <string name="planner_panel_top_left">Top left</string>
++    <string name="planner_panel_bottom_right">Bottom right</string>
++    <string name="planner_panel_bottom_left">Bottom left</string>
 +    <string name="planner_show_today_shortcut">Show Go to today in empty panel</string>
 +    <string name="planner_show_clock">Show current time</string>
 +    <string name="planner_show_date">Show current date</string>
@@ -2588,7 +3766,7 @@ index 2bf4049..f251ffa 100644
      <string name="monthly_view">Monthly view</string>
      <string name="monthly_daily_view">Monthly and daily view</string>
      <string name="yearly_view">Yearly view</string>
-@@ -13,6 +57,8 @@
+@@ -13,6 +62,8 @@
      <string name="go_to_date">Go to date</string>
  
      <!-- Widget titles -->
@@ -2616,10 +3794,10 @@ index 0000000..42a2758
 +    android:updatePeriodMillis="1800000" />
 diff --git a/app/src/test/kotlin/org/fossify/calendar/helpers/PlannerDatesTest.kt b/app/src/test/kotlin/org/fossify/calendar/helpers/PlannerDatesTest.kt
 new file mode 100644
-index 0000000..4080e2b
+index 0000000..73bb8e2
 --- /dev/null
 +++ b/app/src/test/kotlin/org/fossify/calendar/helpers/PlannerDatesTest.kt
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,55 @@
 +package org.fossify.calendar.helpers
 +
 +import org.joda.time.DateTime
@@ -2631,6 +3809,23 @@ index 0000000..4080e2b
 +import org.junit.Test
 +
 +class PlannerDatesTest {
++    @Test fun informationPanelCornersKeepAllSevenDaysInOrder() {
++        val positions = listOf(PLANNER_PANEL_TOP_LEFT, PLANNER_PANEL_TOP_RIGHT,
++            PLANNER_PANEL_BOTTOM_LEFT, PLANNER_PANEL_BOTTOM_RIGHT)
++        for (position in positions) {
++            val slots = (0..7).map { plannerDayIndex(it, position) }
++            assertEquals(position, slots.indexOf(null))
++            assertEquals((0..6).toList(), slots.filterNotNull())
++        }
++    }
++
++    @Test fun invalidPanelPositionUsesTopRight() {
++        for (position in listOf(-1, 2, 3, 4, 5, 8)) {
++            assertEquals(PLANNER_PANEL_TOP_RIGHT, normalizePlannerPanelPosition(position))
++            assertEquals(null, plannerDayIndex(1, position))
++        }
++    }
++
 +    @Test fun sundayAndMondayWeekStarts() {
 +        val date = DateTime(2026, 12, 17, 15, 30, DateTimeZone.UTC)
 +        assertEquals(DateTime(2026, 12, 13, 0, 0, DateTimeZone.UTC), plannerWeekStart(date, DateTimeConstants.SUNDAY))

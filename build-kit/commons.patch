@@ -199,7 +199,7 @@ index f6eddb6..6704c2c 100644
              return
          }
 diff --git a/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt b/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt
-index cf0cebd..7ae4f90 100644
+index cf0cebd..8c6edcb 100644
 --- a/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt
 +++ b/commons/src/main/kotlin/org/fossify/commons/activities/CustomizationActivity.kt
 @@ -17,6 +17,7 @@ import org.fossify.commons.dialogs.PurchaseThankYouDialog
@@ -210,7 +210,76 @@ index cf0cebd..7ae4f90 100644
  import org.fossify.commons.extensions.beVisibleIf
  import org.fossify.commons.extensions.canAccessGlobalConfig
  import org.fossify.commons.extensions.checkAppIconColor
-@@ -757,7 +758,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+@@ -256,7 +257,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+         updateAutoThemeFields()
+         handleAccentColorLayout()
+         binding.customizationThemeHolder.setOnClickListener {
+-            if (baseConfig.wasAppIconCustomizationWarningShown) {
++            if (isWeekPlannerFork() || baseConfig.wasAppIconCustomizationWarningShown) {
+                 themePickerClicked()
+             } else {
+                 ConfirmationDialog(
+@@ -309,7 +310,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+                 curBackgroundColor = baseConfig.customBackgroundColor
+                 curPrimaryColor = baseConfig.customPrimaryColor
+                 curAccentColor = baseConfig.customAccentColor
+-                curAppIconColor = baseConfig.customAppIconColor
++                if (!isWeekPlannerFork()) curAppIconColor = baseConfig.customAppIconColor
+                 setTheme(getThemeId(curPrimaryColor))
+                 updateMenuItemColors(binding.customizationToolbar.menu, curPrimaryColor)
+                 setupTopAppBar(binding.appBar, NavigationIcon.Arrow, curPrimaryColor)
+@@ -319,7 +320,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+                 baseConfig.customAccentColor = curAccentColor
+                 baseConfig.customBackgroundColor = curBackgroundColor
+                 baseConfig.customTextColor = curTextColor
+-                baseConfig.customAppIconColor = curAppIconColor
++                if (!isWeekPlannerFork()) baseConfig.customAppIconColor = curAppIconColor
+             }
+         } else {
+             val theme = predefinedThemes[curSelectedThemeId]!!
+@@ -328,7 +329,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+ 
+             if (curSelectedThemeId != THEME_SYSTEM) {
+                 curPrimaryColor = getColor(theme.primaryColorId)
+-                curAppIconColor = getColor(theme.appIconColorId)
++                if (!isWeekPlannerFork()) curAppIconColor = getColor(theme.appIconColorId)
+                 if (curAccentColor == 0) {
+                     curAccentColor = getColor(R.color.color_primary)
+                 }
+@@ -402,7 +403,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+                 if (curTextColor == getColor(value.textColorId) &&
+                     curBackgroundColor == getColor(value.backgroundColorId) &&
+                     curPrimaryColor == getColor(value.primaryColorId) &&
+-                    curAppIconColor == getColor(value.appIconColorId)
++                    (isWeekPlannerFork() || curAppIconColor == getColor(value.appIconColorId))
+                 ) {
+                     themeId = key
+                 }
+@@ -454,13 +455,13 @@ class CustomizationActivity : BaseSimpleActivity() {
+     }
+ 
+     private fun saveChanges(finishAfterSave: Boolean) {
+-        val didAppIconColorChange = curAppIconColor != originalAppIconColor
++        val didAppIconColorChange = !isWeekPlannerFork() && curAppIconColor != originalAppIconColor
+         baseConfig.apply {
+             textColor = curTextColor
+             backgroundColor = curBackgroundColor
+             primaryColor = curPrimaryColor
+             accentColor = curAccentColor
+-            appIconColor = curAppIconColor
++            if (didAppIconColorChange) appIconColor = curAppIconColor
+             fontType = curFontType
+             fontName = curFontFileName
+         }
+@@ -553,6 +554,7 @@ class CustomizationActivity : BaseSimpleActivity() {
+ 
+         handleAccentColorLayout()
+         binding.applyToAllHolder.setOnClickListener { applyToAll() }
++        binding.customizationAppIconColorHolder.beVisibleIf(!isWeekPlannerFork())
+         binding.customizationAppIconColorHolder.setOnClickListener {
+             if (baseConfig.wasAppIconCustomizationWarningShown) {
+                 pickAppIconColor()
+@@ -757,7 +759,7 @@ class CustomizationActivity : BaseSimpleActivity() {
      }
  
      private fun pickPrimaryColor() {
@@ -285,6 +354,19 @@ index 7fc3c76..b6e8b16 100644
  @Composable
  internal fun SocialSection(
      onGithubClick: () -> Unit,
+diff --git a/commons/src/main/kotlin/org/fossify/commons/extensions/Context-styling.kt b/commons/src/main/kotlin/org/fossify/commons/extensions/Context-styling.kt
+index 93c36cf..9f5da21 100644
+--- a/commons/src/main/kotlin/org/fossify/commons/extensions/Context-styling.kt
++++ b/commons/src/main/kotlin/org/fossify/commons/extensions/Context-styling.kt
+@@ -169,7 +169,7 @@ fun Context.syncGlobalConfig(callback: (() -> Unit)? = null) {
+                             FontHelper.clearCache()
+                         }
+ 
+-                        if (baseConfig.appIconColor != it.appIconColor) {
++                        if (!isWeekPlannerFork() && baseConfig.appIconColor != it.appIconColor) {
+                             baseConfig.appIconColor = it.appIconColor
+                             checkAppIconColor()
+                         }
 diff --git a/commons/src/main/kotlin/org/fossify/commons/extensions/Fossify.kt b/commons/src/main/kotlin/org/fossify/commons/extensions/Fossify.kt
 index f3a00da..a9d2b87 100644
 --- a/commons/src/main/kotlin/org/fossify/commons/extensions/Fossify.kt
@@ -318,7 +400,7 @@ index c7701b3..c5d505e 100644
      }
  
 diff --git a/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt b/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt
-index 9705f35..0637799 100644
+index 9705f35..6646bc2 100644
 --- a/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt
 +++ b/commons/src/main/kotlin/org/fossify/commons/helpers/BaseConfig.kt
 @@ -11,6 +11,7 @@ import org.fossify.commons.R
@@ -329,6 +411,15 @@ index 9705f35..0637799 100644
  import org.fossify.commons.extensions.sharedPreferencesCallback
  import java.text.SimpleDateFormat
  import java.util.Calendar
+@@ -252,7 +253,7 @@ open class BaseConfig(val context: Context) {
+         set(isGlobalThemeEnabled) = prefs.edit().putBoolean(IS_GLOBAL_THEME_ENABLED, isGlobalThemeEnabled).apply()
+ 
+     var isSystemThemeEnabled: Boolean
+-        get() = prefs.getBoolean(IS_SYSTEM_THEME_ENABLED, isSPlus())
++        get() = prefs.getBoolean(IS_SYSTEM_THEME_ENABLED, isSPlus() && !context.isWeekPlannerFork())
+         set(isSystemThemeEnabled) = prefs.edit().putBoolean(IS_SYSTEM_THEME_ENABLED, isSystemThemeEnabled).apply()
+ 
+     var wasCustomThemeSwitchDescriptionShown: Boolean
 @@ -317,7 +318,7 @@ open class BaseConfig(val context: Context) {
          set(lastUsedViewPagerPage) = prefs.edit().putInt(LAST_USED_VIEW_PAGER_PAGE, lastUsedViewPagerPage).apply()
  
@@ -338,6 +429,20 @@ index 9705f35..0637799 100644
          set(use24HourFormat) = prefs.edit().putBoolean(USE_24_HOUR_FORMAT, use24HourFormat).apply()
  
      var isSundayFirst: Boolean
+diff --git a/commons/src/main/res/values/colors.xml b/commons/src/main/res/values/colors.xml
+index b307a15..31c6b98 100644
+--- a/commons/src/main/res/values/colors.xml
++++ b/commons/src/main/res/values/colors.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="color_primary">@color/md_green_900</color>
+-    <color name="color_primary_dark">@color/md_green_200_dark</color>
++    <color name="color_primary">@color/md_blue_700</color>
++    <color name="color_primary_dark">@color/md_blue_700_dark</color>
+     <color name="color_accent">@color/color_primary</color>
+ 
+     <color name="pressed_item_foreground">#08000000</color>
 diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
 index beea622..9cf1e1e 100644
 --- a/gradle/libs.versions.toml

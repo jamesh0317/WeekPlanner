@@ -17,6 +17,10 @@ class Config(context: Context) : BaseConfig(context) {
         fun newInstance(context: Context) = Config(context)
     }
 
+    var plannerPanelPosition: Int
+        get() = normalizePlannerPanelPosition(prefs.getInt(PLANNER_PANEL_POSITION, PLANNER_PANEL_TOP_RIGHT))
+        set(value) = prefs.edit().putInt(PLANNER_PANEL_POSITION, normalizePlannerPanelPosition(value)).apply()
+
     var plannerShowTodayShortcut: Boolean
         get() = prefs.getBoolean(PLANNER_SHOW_TODAY_SHORTCUT, true)
         set(show) = prefs.edit().putBoolean(PLANNER_SHOW_TODAY_SHORTCUT, show).apply()
@@ -169,7 +173,7 @@ class Config(context: Context) : BaseConfig(context) {
             .commit()
 
     var listWidgetViewToOpen: Int
-        get() = prefs.getInt(LIST_WIDGET_VIEW_TO_OPEN, DAILY_VIEW)
+        get() = prefs.getInt(LIST_WIDGET_VIEW_TO_OPEN, PLANNER_VIEW)
         set(viewToOpenFromListWidget) = prefs.edit()
             .putInt(LIST_WIDGET_VIEW_TO_OPEN, viewToOpenFromListWidget).apply()
 

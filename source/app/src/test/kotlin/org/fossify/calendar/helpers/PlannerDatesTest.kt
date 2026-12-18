@@ -9,6 +9,23 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlannerDatesTest {
+    @Test fun informationPanelCornersKeepAllSevenDaysInOrder() {
+        val positions = listOf(PLANNER_PANEL_TOP_LEFT, PLANNER_PANEL_TOP_RIGHT,
+            PLANNER_PANEL_BOTTOM_LEFT, PLANNER_PANEL_BOTTOM_RIGHT)
+        for (position in positions) {
+            val slots = (0..7).map { plannerDayIndex(it, position) }
+            assertEquals(position, slots.indexOf(null))
+            assertEquals((0..6).toList(), slots.filterNotNull())
+        }
+    }
+
+    @Test fun invalidPanelPositionUsesTopRight() {
+        for (position in listOf(-1, 2, 3, 4, 5, 8)) {
+            assertEquals(PLANNER_PANEL_TOP_RIGHT, normalizePlannerPanelPosition(position))
+            assertEquals(null, plannerDayIndex(1, position))
+        }
+    }
+
     @Test fun sundayAndMondayWeekStarts() {
         val date = DateTime(2026, 12, 17, 15, 30, DateTimeZone.UTC)
         assertEquals(DateTime(2026, 12, 13, 0, 0, DateTimeZone.UTC), plannerWeekStart(date, DateTimeConstants.SUNDAY))

@@ -1,4 +1,4 @@
-# Week Planner — revision 7
+# Week Planner — revision 8
 
 An independent GPL-3.0 fork of Fossify Calendar, built from Calendar 1.12.2
 (`0a936ec8c43b669ffb0a8c29b0d08347066a75ae`) and Fossify Commons 7.1.3
@@ -8,14 +8,18 @@ application.
 
 ## Changes
 
-Revision 7 changes only the About links: Week Planner website, GitHub source
-and issue tracker. Release version code is 25007. The calendar, widget, weather
-and event functionality remain identical to wp6. Create and verify the public
-GitHub project before installing this revision.
+Revision 8 adds a shared information-panel position setting for all four
+corners, defaults the event list widget to Week Planner, removes the
+nonfunctional launcher icon color control and inherited Google Play icon
+warning. Existing settings, signing identity and calendar data are retained.
+The default accent and launcher icon use Material Blue 700 (#1976D2),
+with a fixed-color theme for installations with no saved theme preference.
+Release version code is 25008. See [the fork changelog](source/WEEKPLANNER_CHANGELOG.md).
 
-* Seven identically sized day panels in two columns and four rows. The first
-  day appears at top-left; the information panel is top-right. The remaining
-  six days follow in calendar order.
+* Seven identically sized day panels in two columns and four rows. The
+  information panel defaults to top-right and may occupy any of the four
+  corners. The seven days follow in chronological order, starting on the
+  selected first day of week. The app and widget share one preference.
 * Settings → Week Planner: independent switches for Go to today, a live
   clock (using the app's 12/24-hour preference), current date, current ISO
   week number, and current weather. Clock and date default to on, week
@@ -52,7 +56,8 @@ GitHub project before installing this revision.
   week-start preference, and existing calendar accounts remain. No new
   calendar account or calendar synchronization service is added.
 * Distinct independent adaptive launcher icon (seven filled panels and one
-  outlined panel) and Week Planner name, including icon-color aliases.
+  outlined panel) and Week Planner name. Existing launcher aliases are kept
+  for upgrade compatibility, but the app icon color control is hidden.
 * Commons 7.1.3 includes package-name checks which show a fake-version dialog
   when the application ID is not Fossify's, and limit later customization.
   The narrowly scoped Commons patch recognizes only the two Week Planner
@@ -65,7 +70,7 @@ GitHub project before installing this revision.
   signature enforcement and the trusted download channel remain essential.
 * Stable application IDs: `net.jadeinternet.weekplanner` (release) and
   `net.jadeinternet.weekplanner.debug` (debug). Version name for this release
-  is 1.12.2-wp7; code is 25007. Future versionCode = upstream code × 1000 +
+  is 1.12.2-wp8; code is 25008. Future versionCode = upstream code × 1000 +
   local patch revision (1–999). Increase the number in planner-revision for every patch-only
   update.
 
@@ -198,9 +203,13 @@ planner-revision in the build kit so the installed app can update.
 
 ## Validation status
 
-Revision 1's full Android build and date tests passed. Revision 5 patches
-were checked against the pinned upstream source, and shell syntax and XML
-were validated. A new Android compilation and on-device tests, particularly
+Revision 1's full Android build and date tests passed. Revision 8 patches
+were checked against the pinned upstream Calendar and reconstructed Commons
+source, and the resulting source matched the supplied source exactly. Shell
+syntax, all 709 XML documents, widget corner order and IDs, and setting
+resources passed static checks. A local simulated GitHub wp7-to-wp8 release
+verified the new changelog and release notes, assets and unchanged-version skip.
+A new Android compilation and on-device tests, particularly
 the widget sizing/refresh and first-install calendar permission flow, are
 still required; the original temporary JDK/SDK/Gradle dependency cache is
 no longer available here. The updater performs compilation and unit tests
@@ -210,12 +219,12 @@ The build/publish shell workflow was additionally exercised with local mock
 Gradle and APK verification tools: build-only isolation, publication of
 APK/source/page/state, unchanged-version skip, same-version replacement
 refusal, and debug-publication refusal passed. These are workflow tests,
-not a successful revision 7 Android compilation or APK signature test.
+not an Android compilation or APK signature test of revision 8.
 
 
-## wp6 functionality and wp7 About validation on a phone
+## wp8 validation on a phone
 
-After installing over the existing signed wp6 release, check the About website, source, and known issues links, and then check that the
+After installing over the existing signed wp7 release, check the About website, source, and known issues links, and then check that the
 calendar data and seven equal day panels remain intact. Try the five switches
 individually and all off, both 12/24-hour formats, a city search and selection,
 both weather units, then airplane mode after a successful reading. Resize
@@ -225,3 +234,29 @@ removes it from both views. The weather API and background scheduling require
 a real-device check. The build script runs date and weather helper unit tests;
 the packaged source was patch- and XML-validated, not compiled on an Android
 SDK in the preparation environment.
+
+
+For wp8, select each of the four Information panel position choices and
+check that the main view and existing weekly widget match. Try Sunday and
+Monday week starts, disable all information switches, move the blank panel,
+and restart the app. Check that the Event List Widget opens Week Planner
+unless an explicit other view was saved. Change the theme and verify that
+there is no icon-color setting or Google Play warning, and the launcher
+icon remains available. Export/import settings to test the new preference.
+
+## Updating an existing customized build/publication setup
+
+Extract this kit into the existing patch directory (for James's server,
+~/weekplanner). The public build-weekplanner.sh in the kit has not been
+changed. Do not replace the customized ~/Scripts/build-weekplanner.sh or
+private signing environment; retain the existing timer, mail and website
+configuration. Stop the build timer while testing, run the existing active
+script with --build-only, and publish only after testing the signed APK.
+
+The optional github-tools/publish-weekplanner-github.py adds a generated
+root CHANGELOG.md and release-specific notes from the verified source
+archive. To use it with an existing automation, back up and replace the
+active helper in ~/Scripts before publishing wp8. The helper does not
+change existing releases, force-push, or store GitHub credentials. The
+archive's public source includes the changelog even without the helper
+update. No new service or timer is required.

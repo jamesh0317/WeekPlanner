@@ -70,6 +70,11 @@ import org.fossify.calendar.helpers.USE_PREVIOUS_EVENT_REMINDERS
 import org.fossify.calendar.helpers.VIBRATE
 import org.fossify.calendar.helpers.WEEKLY_VIEW
 import org.fossify.calendar.helpers.PLANNER_VIEW
+import org.fossify.calendar.helpers.PLANNER_PANEL_POSITION
+import org.fossify.calendar.helpers.PLANNER_PANEL_TOP_LEFT
+import org.fossify.calendar.helpers.PLANNER_PANEL_TOP_RIGHT
+import org.fossify.calendar.helpers.PLANNER_PANEL_BOTTOM_LEFT
+import org.fossify.calendar.helpers.PLANNER_PANEL_BOTTOM_RIGHT
 import org.fossify.calendar.helpers.PLANNER_SHOW_TODAY_SHORTCUT
 import org.fossify.calendar.helpers.PLANNER_SHOW_CLOCK
 import org.fossify.calendar.helpers.PLANNER_SHOW_DATE
@@ -90,9 +95,7 @@ import org.fossify.commons.dialogs.SelectAlarmSoundDialog
 import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.beGoneIf
 import org.fossify.commons.extensions.beVisibleIf
-import org.fossify.commons.extensions.checkAppIconColor
 import org.fossify.commons.extensions.formatMinutesToTimeString
-import org.fossify.commons.extensions.getAppIconColors
 import org.fossify.commons.extensions.getDayOfWeekString
 import org.fossify.commons.extensions.getDefaultAlarmSound
 import org.fossify.commons.extensions.getFileOutputStream
@@ -211,6 +214,7 @@ class SettingsActivity : SimpleActivity() {
         setupMidnightSpanEvents()
         setupAllowCustomizeDayCount()
         setupStartWeekWithCurrentDay()
+        setupPlannerPanelPosition()
         setupPlannerTodayShortcut()
         setupPlannerInfoPanel()
         setupVibrate()
@@ -520,6 +524,7 @@ class SettingsActivity : SimpleActivity() {
                 val firstDayOfWeek = any as Int
                 config.firstDayOfWeek = firstDayOfWeek
                 settingsStartWeekOn.text = getDayOfWeekString(firstDayOfWeek)
+                updatePlannerWidget()
             }
         }
     }
@@ -622,6 +627,30 @@ class SettingsActivity : SimpleActivity() {
         settingsStartWeekWithCurrentDayHolder.setOnClickListener {
             settingsStartWeekWithCurrentDay.toggle()
             config.startWeekWithCurrentDay = settingsStartWeekWithCurrentDay.isChecked
+        }
+    }
+
+    private fun plannerPanelPositionText(position: Int) = getString(when (position) {
+        PLANNER_PANEL_TOP_LEFT -> R.string.planner_panel_top_left
+        PLANNER_PANEL_BOTTOM_LEFT -> R.string.planner_panel_bottom_left
+        PLANNER_PANEL_BOTTOM_RIGHT -> R.string.planner_panel_bottom_right
+        else -> R.string.planner_panel_top_right
+    })
+
+    private fun setupPlannerPanelPosition() = binding.apply {
+        settingsPlannerPanelPosition.text = plannerPanelPositionText(config.plannerPanelPosition)
+        settingsPlannerPanelPositionHolder.setOnClickListener {
+            val items = arrayListOf(
+                RadioItem(PLANNER_PANEL_TOP_RIGHT, plannerPanelPositionText(PLANNER_PANEL_TOP_RIGHT)),
+                RadioItem(PLANNER_PANEL_TOP_LEFT, plannerPanelPositionText(PLANNER_PANEL_TOP_LEFT)),
+                RadioItem(PLANNER_PANEL_BOTTOM_RIGHT, plannerPanelPositionText(PLANNER_PANEL_BOTTOM_RIGHT)),
+                RadioItem(PLANNER_PANEL_BOTTOM_LEFT, plannerPanelPositionText(PLANNER_PANEL_BOTTOM_LEFT))
+            )
+            RadioGroupDialog(this@SettingsActivity, items, config.plannerPanelPosition) {
+                config.plannerPanelPosition = it as Int
+                settingsPlannerPanelPosition.text = plannerPanelPositionText(config.plannerPanelPosition)
+                updatePlannerWidget()
+            }
         }
     }
 
@@ -1276,12 +1305,12 @@ class SettingsActivity : SimpleActivity() {
                 put(BACKGROUND_COLOR, config.backgroundColor)
                 put(PRIMARY_COLOR, config.primaryColor)
                 put(ACCENT_COLOR, config.accentColor)
-                put(APP_ICON_COLOR, config.appIconColor)
                 put(USE_ENGLISH, config.useEnglish)
                 put(WAS_USE_ENGLISH_TOGGLED, config.wasUseEnglishToggled)
                 put(WIDGET_BG_COLOR, config.widgetBgColor)
                 put(WIDGET_TEXT_COLOR, config.widgetTextColor)
                 put(WEEK_NUMBERS, config.showWeekNumbers)
+                put(PLANNER_PANEL_POSITION, config.plannerPanelPosition)
                 put(PLANNER_SHOW_TODAY_SHORTCUT, config.plannerShowTodayShortcut)
                 put(PLANNER_SHOW_CLOCK, config.plannerShowClock)
                 put(PLANNER_SHOW_DATE, config.plannerShowDate)
@@ -1389,18 +1418,14 @@ class SettingsActivity : SimpleActivity() {
                 BACKGROUND_COLOR -> config.backgroundColor = value.toInt()
                 PRIMARY_COLOR -> config.primaryColor = value.toInt()
                 ACCENT_COLOR -> config.accentColor = value.toInt()
-                APP_ICON_COLOR -> {
-                    if (getAppIconColors().contains(value.toInt())) {
-                        config.appIconColor = value.toInt()
-                        checkAppIconColor()
-                    }
-                }
+                APP_ICON_COLOR -> Unit // Ignore obsolete icon-color entries in older settings backups.
 
                 USE_ENGLISH -> config.useEnglish = value.toBoolean()
                 WAS_USE_ENGLISH_TOGGLED -> config.wasUseEnglishToggled = value.toBoolean()
                 WIDGET_BG_COLOR -> config.widgetBgColor = value.toInt()
                 WIDGET_TEXT_COLOR -> config.widgetTextColor = value.toInt()
                 WEEK_NUMBERS -> config.showWeekNumbers = value.toBoolean()
+                PLANNER_PANEL_POSITION -> config.plannerPanelPosition = value.toInt()
                 PLANNER_SHOW_TODAY_SHORTCUT -> config.plannerShowTodayShortcut = value.toBoolean()
                 PLANNER_SHOW_CLOCK -> config.plannerShowClock = value.toBoolean()
                 PLANNER_SHOW_DATE -> config.plannerShowDate = value.toBoolean()

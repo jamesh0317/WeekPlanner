@@ -52,6 +52,7 @@ const val DAILY_VIEW = 5
 const val LAST_VIEW = 6
 const val MONTHLY_DAILY_VIEW = 7
 const val PLANNER_VIEW = 8
+const val PLANNER_PANEL_POSITION = "planner_panel_position"
 const val PLANNER_SHOW_TODAY_SHORTCUT = "planner_show_today_shortcut"
 const val PLANNER_SHOW_CLOCK = "planner_show_clock"
 const val PLANNER_SHOW_DATE = "planner_show_date"

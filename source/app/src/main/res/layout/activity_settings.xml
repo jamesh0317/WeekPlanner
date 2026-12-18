@@ -690,6 +690,29 @@
                 android:text="@string/planner_week_view" />
 
             <RelativeLayout
+                android:id="@+id/settings_planner_panel_position_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_planner_panel_position_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/planner_panel_position" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_planner_panel_position"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_planner_panel_position_label"
+                    tools:text="@string/planner_panel_top_right" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_planner_today_shortcut_holder"
                 style="@style/SettingsHolderSwitchStyle"
                 android:layout_width="match_parent"
@@ -975,7 +998,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_below="@+id/settings_list_widget_view_to_open_label"
-                    tools:text="@string/daily_view" />
+                    tools:text="@string/planner_week_view" />
 
             </RelativeLayout>
 

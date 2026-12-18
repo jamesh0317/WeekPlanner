@@ -9,6 +9,11 @@
     <string name="planner_next_week">Go to next week</string>
     <string name="planner_add_event">Add event on %1$s</string>
     <string name="planner_untitled_event">Untitled event</string>
+    <string name="planner_panel_position">Information panel position</string>
+    <string name="planner_panel_top_right">Top right</string>
+    <string name="planner_panel_top_left">Top left</string>
+    <string name="planner_panel_bottom_right">Bottom right</string>
+    <string name="planner_panel_bottom_left">Bottom left</string>
     <string name="planner_show_today_shortcut">Show Go to today in empty panel</string>
     <string name="planner_show_clock">Show current time</string>
     <string name="planner_show_date">Show current date</string>

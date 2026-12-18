@@ -78,7 +78,13 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
 
     private fun render(context: Context, manager: AppWidgetManager, id: Int, week: DateTime, now: DateTime, events: List<Event>) {
         val config = context.config
-        val views = RemoteViews(context.packageName, R.layout.widget_week_planner)
+        val layout = when (config.plannerPanelPosition) {
+            PLANNER_PANEL_TOP_LEFT -> R.layout.widget_week_planner_top_left
+            PLANNER_PANEL_BOTTOM_LEFT -> R.layout.widget_week_planner_bottom_left
+            PLANNER_PANEL_BOTTOM_RIGHT -> R.layout.widget_week_planner_bottom_right
+            else -> R.layout.widget_week_planner
+        }
+        val views = RemoteViews(context.packageName, layout)
         val foreground = config.widgetTextColor
         val primary = context.getProperPrimaryColor()
         val font = (context.getWidgetFontSize() - 2f).coerceIn(10f, 15f)

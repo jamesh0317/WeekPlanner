@@ -169,7 +169,7 @@ fun Context.syncGlobalConfig(callback: (() -> Unit)? = null) {
                             FontHelper.clearCache()
                         }
 
-                        if (baseConfig.appIconColor != it.appIconColor) {
+                        if (!isWeekPlannerFork() && baseConfig.appIconColor != it.appIconColor) {
                             baseConfig.appIconColor = it.appIconColor
                             checkAppIconColor()
                         }

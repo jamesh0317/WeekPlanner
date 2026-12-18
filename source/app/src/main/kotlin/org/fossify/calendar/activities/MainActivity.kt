@@ -159,6 +159,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
     private var mStoredDayCode = ""
     private var mStoredFirstDayOfWeek = 0
     private var mStoredPlannerPanel = emptyList<Boolean>()
+    private var mStoredPlannerPanelPosition = -1
     private var mStoredMidnightSpan = true
     private var mStoredUse24HourFormat = false
     private var mStoredDimPastEvents = true
@@ -324,7 +325,9 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
             }
         }
 
-        if (config.storedView == PLANNER_VIEW && mStoredPlannerPanel != config.plannerPanelPreferences()) {
+        if (config.storedView == PLANNER_VIEW && (mStoredPlannerPanel != config.plannerPanelPreferences()
+                || mStoredPlannerPanelPosition != config.plannerPanelPosition)
+        ) {
             updateViewPager(getCurrentFragment()?.getCurrentDate()?.let { Formatter.getDayCodeFromDateTime(it) })
         } else if (config.storedView == WEEKLY_VIEW || config.storedView == PLANNER_VIEW) {
             if (mStoredFirstDayOfWeek != config.firstDayOfWeek || mStoredUse24HourFormat != config.use24HourFormat
@@ -466,6 +469,7 @@ class MainActivity : SimpleActivity(), RefreshRecyclerViewListener {
         config.apply {
             mStoredFirstDayOfWeek = firstDayOfWeek
             mStoredPlannerPanel = plannerPanelPreferences()
+            mStoredPlannerPanelPosition = plannerPanelPosition
             mStoredUse24HourFormat = use24HourFormat
             mStoredDimPastEvents = dimPastEvents
             mStoredDimCompletedTasks = dimCompletedTasks

@@ -257,7 +257,7 @@ class CustomizationActivity : BaseSimpleActivity() {
         updateAutoThemeFields()
         handleAccentColorLayout()
         binding.customizationThemeHolder.setOnClickListener {
-            if (baseConfig.wasAppIconCustomizationWarningShown) {
+            if (isWeekPlannerFork() || baseConfig.wasAppIconCustomizationWarningShown) {
                 themePickerClicked()
             } else {
                 ConfirmationDialog(
@@ -310,7 +310,7 @@ class CustomizationActivity : BaseSimpleActivity() {
                 curBackgroundColor = baseConfig.customBackgroundColor
                 curPrimaryColor = baseConfig.customPrimaryColor
                 curAccentColor = baseConfig.customAccentColor
-                curAppIconColor = baseConfig.customAppIconColor
+                if (!isWeekPlannerFork()) curAppIconColor = baseConfig.customAppIconColor
                 setTheme(getThemeId(curPrimaryColor))
                 updateMenuItemColors(binding.customizationToolbar.menu, curPrimaryColor)
                 setupTopAppBar(binding.appBar, NavigationIcon.Arrow, curPrimaryColor)
@@ -320,7 +320,7 @@ class CustomizationActivity : BaseSimpleActivity() {
                 baseConfig.customAccentColor = curAccentColor
                 baseConfig.customBackgroundColor = curBackgroundColor
                 baseConfig.customTextColor = curTextColor
-                baseConfig.customAppIconColor = curAppIconColor
+                if (!isWeekPlannerFork()) baseConfig.customAppIconColor = curAppIconColor
             }
         } else {
             val theme = predefinedThemes[curSelectedThemeId]!!
@@ -329,7 +329,7 @@ class CustomizationActivity : BaseSimpleActivity() {
 
             if (curSelectedThemeId != THEME_SYSTEM) {
                 curPrimaryColor = getColor(theme.primaryColorId)
-                curAppIconColor = getColor(theme.appIconColorId)
+                if (!isWeekPlannerFork()) curAppIconColor = getColor(theme.appIconColorId)
                 if (curAccentColor == 0) {
                     curAccentColor = getColor(R.color.color_primary)
                 }
@@ -403,7 +403,7 @@ class CustomizationActivity : BaseSimpleActivity() {
                 if (curTextColor == getColor(value.textColorId) &&
                     curBackgroundColor == getColor(value.backgroundColorId) &&
                     curPrimaryColor == getColor(value.primaryColorId) &&
-                    curAppIconColor == getColor(value.appIconColorId)
+                    (isWeekPlannerFork() || curAppIconColor == getColor(value.appIconColorId))
                 ) {
                     themeId = key
                 }
@@ -455,13 +455,13 @@ class CustomizationActivity : BaseSimpleActivity() {
     }
 
     private fun saveChanges(finishAfterSave: Boolean) {
-        val didAppIconColorChange = curAppIconColor != originalAppIconColor
+        val didAppIconColorChange = !isWeekPlannerFork() && curAppIconColor != originalAppIconColor
         baseConfig.apply {
             textColor = curTextColor
             backgroundColor = curBackgroundColor
             primaryColor = curPrimaryColor
             accentColor = curAccentColor
-            appIconColor = curAppIconColor
+            if (didAppIconColorChange) appIconColor = curAppIconColor
             fontType = curFontType
             fontName = curFontFileName
         }
@@ -554,6 +554,7 @@ class CustomizationActivity : BaseSimpleActivity() {
 
         handleAccentColorLayout()
         binding.applyToAllHolder.setOnClickListener { applyToAll() }
+        binding.customizationAppIconColorHolder.beVisibleIf(!isWeekPlannerFork())
         binding.customizationAppIconColorHolder.setOnClickListener {
             if (baseConfig.wasAppIconCustomizationWarningShown) {
                 pickAppIconColor()
