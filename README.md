@@ -1,13 +1,16 @@
 # Week Planner
 
-A free, open-source Android calendar with a paper-style weekly layout. Inspired by
-the week-at-a-glance organizers of the Palm era, built for modern Android.
+Week Planner is a free, open-source, full-featured Android
+calendar based on Fossify Calendar, enhanced with a classic
+paper-style weekly planner inspired by Palm Pilot organizers.
 
-- Seven equal day panels arranged in two columns.
-- Calendar colors, event editing and existing Android calendar sync.
-- Matching resizable weekly home-screen widget.
-- Optional clock, current date, ISO week number and Open-Meteo weather.
-- No donation nags; no new account or location permission for weather.
+It retains Fossify Calendar's existing calendar views,
+recurring events, reminders, search, customization and CalDAV
+compatibility through DAVx⁵, while adding a seven-day planner,
+matching home-screen widget, customizable information panel
+and optional weather.
+
+**No advertisements. No donation nags.**
 
 ## Download
 
