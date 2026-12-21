@@ -1,56 +1,59 @@
 # Week Planner
 
-Week Planner is a free, open-source, full-featured Android
-calendar based on Fossify Calendar, enhanced with a classic
-paper-style weekly planner inspired by Palm Pilot organizers.
+Week Planner is a free, open-source Android calendar based on Fossify Calendar.
+It adds a paper-style weekly planner inspired by Palm-era organizers while
+retaining the existing calendar views, event editor, reminders, recurring
+events, search and customization.
 
-It retains Fossify Calendar's existing calendar views,
-recurring events, reminders, search, customization and CalDAV
-compatibility through DAVx⁵, while adding a seven-day planner,
-matching home-screen widget, customizable information panel
-and optional weather.
+## Features
 
-**No advertisements. No donation nags.**
+- Seven equal-sized day panels in two columns.
+- A customizable information panel with a clock, date, week number, and optional weather.
+- A matching resizable home-screen widget.
+- Android calendar provider integration and compatibility with CalDAV synchronization through DAVx⁵.
+- Light and dark themes, calendar colors, and configurable week start.
+- No advertising or donation prompts.
 
 ## Download
 
-[Latest signed APK on GitHub](https://github.com/jamesh0317/WeekPlanner/releases/latest)
-· [Project website](https://weekplanner.jadeinternet.net/)
+- [Project website](https://weekplanner.jadeinternet.net/) — direct APK downloads, F-Droid repository, and Obtainium setup.
+- [Latest GitHub release](https://github.com/jamesh0317/WeekPlanner/releases/latest) — signed APK, corresponding source archive, and checksums.
+- [Changelog](CHANGELOG.md)
 
-Use the same signed release channel for updates. The website and GitHub Releases
-distribute the exact same APK and SHA-256 checksums. Release APKs are built and
-signed on the maintainer's Debian server, not on GitHub.
+The website, GitHub Releases, and the project's F-Droid repository distribute
+developer-signed APKs. Keep the same signing identity when updating an existing
+installation.
 
-## Calendar synchronization
+## Privacy
 
-Week Planner uses Android's calendar provider. For CalDAV synchronization,
-configure [DAVx⁵](https://www.davx5.com/) separately. The app does not create
-a separate CalDAV synchronization service.
+Week Planner uses the Android calendar provider. Calendar synchronization is
+handled by the configured Android account or synchronization application.
+A separate Week Planner account is not required.
 
-Optional weather is off by default. Manual location search and chosen city
-coordinates are sent to [Open-Meteo](https://open-meteo.com/); forecasts are
-cached locally. Weather data is attributed to Open-Meteo and geocoding to
-[GeoNames](https://www.geonames.org/). No calendar contents are sent for
-weather. See the [website privacy information](https://weekplanner.jadeinternet.net/#privacy)
-and [Open-Meteo terms](https://open-meteo.com/en/terms) (free API for non-commercial use).
+Optional weather uses Open-Meteo and GeoNames data. Location is selected
+manually; device location permission is not required by the weather feature.
+See the [privacy policy](https://weekplanner.jadeinternet.net/privacy.html)
+and [Open-Meteo terms](https://open-meteo.com/en/terms).
 
-## Source and building
+## Source and contributions
 
-This independent fork is based on [Fossify Calendar](https://github.com/FossifyOrg/Calendar)
-and [Fossify Commons](https://github.com/FossifyOrg/Commons). It is not an official
-Fossify release. Original copyright notices, source and GPL licenses are preserved.
+- [Android source](source/) — Calendar and the patched Commons library.
+- [Build instructions](build-kit/README.md) — development builds and release reproduction.
+- [Contribution guidelines](CONTRIBUTING.md)
+- [Issue tracker](https://github.com/jamesh0317/WeekPlanner/issues)
 
-- [source/](source/) — corresponding Android source, including patched Commons.
-- [build-kit/](build-kit/) — cumulative patches, pinned upstream commits and
-  build instructions.
-- [release.json](release.json) — checksums identifying the matching public APK
-  and source archive.
+Release tags identify source snapshots associated with published APKs.
+Documentation on the default branch may be updated between releases.
+The matching downloadable source archive and SHA-256 checksums are available
+with each release.
 
-The original upstream history is available in the linked upstream repositories;
-this repository records release snapshots of the fork. Each release tag identifies
-the matching snapshot. See [build instructions](build-kit/README.md) and
-[contributing](CONTRIBUTING.md).
+Week Planner is an independent fork of
+[Fossify Calendar](https://github.com/FossifyOrg/Calendar) and
+[Fossify Commons](https://github.com/FossifyOrg/Commons), not an official
+Fossify release. Upstream documentation, copyright notices, and license files
+are retained in the corresponding source trees.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE) and [Commons license](source/weekplanner-commons/LICENSE).
+GPL-3.0. See [LICENSE](LICENSE) and the
+[Commons license](source/weekplanner-commons/LICENSE).

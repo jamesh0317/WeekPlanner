@@ -1,17 +1,26 @@
-# Contributing to Week Planner
+# Contributing
 
-Please open a GitHub issue first if you have a bug report or significant feature
-proposal. The key goal is a readable seven-day paper-style view, not feature bloat.
+Week Planner welcomes bug reports, feature suggestions, and code contributions.
+The project prioritizes a readable paper-style weekly planner while maintaining
+the calendar functionality inherited from Fossify.
 
-Include the Week Planner version, Android version and device model, steps to
-reproduce, what you expected, and whether the problem also occurs in upstream
-Fossify Calendar. Remove personal calendar events, account names, email
-addresses and server credentials from screenshots and logs.
+## Reporting an issue
 
-Release snapshots are generated from the maintainer's local build kit.
-For code contributions, make changes in a separate branch and explain which
-upstream version your patch targets. The maintainer will integrate accepted
-changes into the canonical build patches rather than editing a released snapshot.
-Original Fossify notices and GPL-3.0 terms must remain intact.
+Use the [issue tracker](https://github.com/jamesh0317/WeekPlanner/issues).
+Include the app version, Android version, device and launcher (for widgets),
+reproduction steps, expected behavior, and actual behavior. Screenshots and
+logs are useful after removing personal calendar data, account details,
+credentials, and other sensitive information.
 
-Please report security or privacy concerns without publishing keys or passwords.
+## Code contributions
+
+Open an issue before undertaking a substantial change. Identify the upstream
+version targeted by the proposed patch. Build and test using the
+[build instructions](build-kit/README.md).
+
+Release snapshots are generated from the maintainer's cumulative patches.
+Accepted contributions are integrated into those patches. Preserve copyright
+notices, upstream attribution, and the GPL license.
+
+For security or privacy concerns that should not be disclosed publicly,
+contact the maintainer at james@jadeinternet.net.

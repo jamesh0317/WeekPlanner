@@ -1,3 +1,14 @@
-# Release mirror
+# Release tooling
 
-The maintainer runs this helper after the local signed APK is published. It checks the website's latest APK against the release archive and checksums, commits the corresponding source snapshot and tags it, then uploads and verifies the three release assets. It never accesses the signing key or mail credentials. Authentication is supplied separately by GitHub CLI. No GitHub Actions workflow is required.
+The GitHub release mirror synchronizes the project's public repository and
+release assets with the signed release published on the project website.
+
+It verifies the current APK and corresponding source archive against
+SHA-256 checksums, creates a matching source snapshot and tag, and uploads
+the release assets. Existing release assets and tags are not overwritten.
+Authentication is supplied by the GitHub CLI; the helper does not need the
+APK signing key or mail credentials.
+
+The maintainer's automated build invokes the mirror after publication.
+Independent developers do not need this helper to compile the Android app.
+See [build instructions](../build-kit/README.md).
