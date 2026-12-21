@@ -7,6 +7,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -25,6 +27,7 @@ import org.fossify.commons.extensions.getContrastColor
 import org.fossify.commons.extensions.getProperPrimaryColor
 import org.joda.time.DateTime
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Current calendar week, laid out like a paper planner. All queries use the local calendar store. */
 class MyWidgetPlannerProvider : AppWidgetProvider() {
@@ -93,8 +96,29 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
         val font = (context.getWidgetFontSize() - 2f).coerceIn(10f, 15f)
         val options = manager.getAppWidgetOptions(id)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 320)
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
         val rowHeight = (height - 12) / 4
-        val capacity = ((rowHeight - 23) / (font.toInt() + 7)).coerceIn(1, 8)
+        val eventFont = plannerWidgetEventFont(font, width)
+        // Count complete rows in pixels, including the actual (scaled) font
+        // metrics, root/cell insets, header padding and event-chip margins.
+        // Measuring the full font extent conservatively allows for glyphs
+        // with larger descenders and avoids relying on a fixed sp-to-dp ratio.
+        val metrics = context.resources.displayMetrics
+        fun dp(value: Int) = (value * metrics.density).roundToInt()
+        fun textHeight(size: Float, bold: Boolean): Int {
+            val paint = Paint().apply {
+                typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics)
+            }
+            return paint.fontMetricsInt.let { it.bottom - it.top }
+        }
+        val rowHeightPx = ((height * metrics.density).toInt() - 2 * dp(4)) / 4
+        val capacity = plannerWidgetEventCapacity(
+            rowHeightPx = rowHeightPx,
+            cellInsetsPx = 4 * dp(2) + dp(2), // margins, padding and safety allowance
+            headingHeightPx = textHeight(font, true) + 2 * dp(3),
+            eventRowHeightPx = textHeight(eventFont, false) + 2 * dp(2) + dp(1)
+        )
         views.setInt(R.id.planner_widget_root, "setBackgroundColor", config.widgetBgColor)
         repeat(7) { i ->
             val date = week.plusDays(i)
@@ -110,7 +134,7 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(headers[i], dayIntent)
             views.removeAllViews(lists[i])
             val dayEvents = events.filter { plannerEventTouchesDay(it.startTS, it.endTS, it.getIsAllDay(), start, next) }
-            val visible = if (dayEvents.size > capacity) capacity - 1 else capacity
+            val visible = if (dayEvents.size > capacity) (capacity - 1).coerceAtLeast(0) else capacity
             dayEvents.take(visible).forEach { event ->
                 val color = if (event.color == 0) primary else event.color or 0xFF000000.toInt()
                 val label = if (event.getIsAllDay()) "" else {
@@ -121,17 +145,17 @@ class MyWidgetPlannerProvider : AppWidgetProvider() {
                 val chip = RemoteViews(context.packageName, R.layout.widget_planner_event).apply {
                     setTextViewText(R.id.planner_widget_event, label + (if (event.isTaskCompleted()) "✓ " else "") + title)
                     setTextColor(R.id.planner_widget_event, color.getContrastColor())
-                    setTextViewTextSize(R.id.planner_widget_event, android.util.TypedValue.COMPLEX_UNIT_SP, font)
+                    setTextViewTextSize(R.id.planner_widget_event, TypedValue.COMPLEX_UNIT_SP, eventFont)
                     setInt(R.id.planner_widget_event, "setBackgroundColor", color)
                     setOnClickPendingIntent(R.id.planner_widget_event, openEvent(context, event, dayCode))
                 }
                 views.addView(lists[i], chip)
             }
-            if (dayEvents.size > visible) {
+            if (capacity > 0 && dayEvents.size > visible) {
                 val more = RemoteViews(context.packageName, R.layout.widget_planner_event).apply {
                     setTextViewText(R.id.planner_widget_event, context.getString(R.string.planner_widget_more, dayEvents.size - visible))
                     setTextColor(R.id.planner_widget_event, foreground)
-                    setTextViewTextSize(R.id.planner_widget_event, android.util.TypedValue.COMPLEX_UNIT_SP, font)
+                    setTextViewTextSize(R.id.planner_widget_event, TypedValue.COMPLEX_UNIT_SP, eventFont)
                     setOnClickPendingIntent(R.id.planner_widget_event, dayIntent)
                 }
                 views.addView(lists[i], more)

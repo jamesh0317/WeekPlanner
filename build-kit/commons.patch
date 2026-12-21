@@ -1,5 +1,5 @@
 diff --git a/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt b/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
-index 4add354..e52bd87 100644
+index 4add354..917faf7 100644
 --- a/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
 +++ b/commons/src/main/kotlin/org/fossify/commons/activities/AboutActivity.kt
 @@ -26,9 +26,11 @@ import org.fossify.commons.compose.screens.AboutSection
@@ -108,7 +108,7 @@ index 4add354..e52bd87 100644
  
      private fun onPrivacyPolicyClick() {
 +        if (isWeekPlannerFork()) {
-+            launchViewIntent("https://weekplanner.jadeinternet.net/#privacy")
++            launchViewIntent("https://weekplanner.jadeinternet.net/privacy.html")
 +            return
 +        }
          val appId = baseConfig.appId.removeSuffix(".debug")

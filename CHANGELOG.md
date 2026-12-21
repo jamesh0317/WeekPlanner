@@ -2,7 +2,21 @@
 
 Changes specific to this independent GPL-3.0 fork. See the original
 Fossify Calendar and Commons changelogs for upstream changes. Revisions
-wp1–wp10 are based on Calendar 1.12.2; wp1 was the initial prototype.
+wp1–wp12 are based on Calendar 1.12.2; wp1 was the initial prototype.
+
+## wp12
+
+- Smaller appointment text in the weekly home-screen widget, with modest
+  width-based scaling to keep narrow widgets readable. Day headings and the
+  information panel retain their existing font sizes.
+- Calculate event capacity using scaled font metrics and layout padding;
+  reserve a row for the existing overflow count rather than displaying
+  partial event rows when the widget is compact. The in-app calendar is unchanged.
+
+## wp11
+
+- About now opens the dedicated Week Planner privacy policy. No changes to
+  calendar, synchronization, permissions, appearance or weather behavior.
 
 ## wp10
 

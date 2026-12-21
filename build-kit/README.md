@@ -1,4 +1,4 @@
-# Week Planner — revision 10
+# Week Planner — revision 12
 
 An independent GPL-3.0 fork of Fossify Calendar, built from Calendar 1.12.2
 (`0a936ec8c43b669ffb0a8c29b0d08347066a75ae`) and Fossify Commons 7.1.3
@@ -7,6 +7,20 @@ notices and licenses are included. Week Planner is not an official Fossify
 application.
 
 ## Changes
+
+Revision 12 adjusts the weekly home-screen widget only. Appointment and
+overflow rows now use smaller text (typically 11–12sp), with modest width-based
+scaling and respect for smaller existing font preferences. The day/date
+headings and information panel keep their existing sizing. The row capacity
+uses scaled font metrics and the layout's insets rather than a fixed estimate,
+reserving space for the overflow count where needed. The in-app calendar,
+theme, permissions, signing identity and privacy policy are unchanged.
+Version 1.12.2-wp12 has Android version code 25012.
+
+Revision 11 changes the About privacy policy link to the dedicated public
+privacy.html page. Version 1.12.2-wp11 has Android version code 25011.
+No other app features, permissions, signing configuration or build automation
+are changed. Install the privacy policy webpage before distributing this revision.
 
 Revision 10 applies the contrast-aware accent color to the in-app planner
 (today’s date and outline, Go to today, and weather attribution). Widget
@@ -85,7 +99,7 @@ Revision 8 had release version code 25008. See [the fork changelog](source/WEEKP
   signature enforcement and the trusted download channel remain essential.
 * Stable application IDs: `net.jadeinternet.weekplanner` (release) and
   `net.jadeinternet.weekplanner.debug` (debug). Version name for this release
-  is 1.12.2-wp8; code is 25008. Future versionCode = upstream code × 1000 +
+  is 1.12.2-wp12; code is 25012. Future versionCode = upstream code × 1000 +
   local patch revision (1–999). Increase the number in planner-revision for every patch-only
   update.
 
@@ -276,17 +290,17 @@ icon remains available. Export/import settings to test the new preference.
 
 ## Updating an existing customized build/publication setup
 
-Extract this kit into the existing patch directory (for James's server,
-~/weekplanner). The public build-weekplanner.sh in the kit has not been
-changed. Do not replace the customized ~/Scripts/build-weekplanner.sh or
-private signing environment; retain the existing timer, mail and website
-configuration. Stop the build timer while testing, run the existing active
-script with --build-only, and publish only after testing the signed APK.
+Copy the contents of the wp12 overlay into the existing patch directory
+(for James's server, ~/weekplanner). Do not replace the active customized
+~/Scripts/build-weekplanner.sh, the GitHub or F-Droid helpers, or the private
+signing environment. Stop the build timer while testing, run the existing
+active builder with --build-only and publish only after testing.
 
-The optional github-tools/publish-weekplanner-github.py adds a generated
-root CHANGELOG.md and release-specific notes from the verified source
-archive. To use it with an existing automation, back up and replace the
-active helper in ~/Scripts before publishing wp8. The helper does not
-change existing releases, force-push, or store GitHub credentials. The
-archive's public source includes the changelog even without the helper
-update. No new service or timer is required.
+This overlay has been patch-validated against the pinned upstream source.
+A real Android build and phone test are still required for wp12. On your phone, resize the existing weekly widget to
+a narrow width and a large width, then shorten and expand it vertically.
+Check busy days, long event titles, the overflow count, and tapping events.
+Verify all four panel positions, day headings, weather/clock/date and
+light/dark widget settings remain unchanged. Test with increased Android
+font size as well. If there is too little room for even one complete row,
+the day heading remains usable to open that day.

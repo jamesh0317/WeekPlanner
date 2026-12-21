@@ -300,7 +300,7 @@ class AboutActivity : BaseComposeActivity() {
 
     private fun onPrivacyPolicyClick() {
         if (isWeekPlannerFork()) {
-            launchViewIntent("https://weekplanner.jadeinternet.net/#privacy")
+            launchViewIntent("https://weekplanner.jadeinternet.net/privacy.html")
             return
         }
         val appId = baseConfig.appId.removeSuffix(".debug")
