@@ -1,7 +1,7 @@
 # Week Planner
 
 Week Planner is a free, open-source Android calendar based on Fossify Calendar.
-It adds a paper-style weekly planner inspired by Palm-era organizers while
+It adds a paper-style weekly planner inspired by Palm-era organizers and Evolution while
 retaining the existing calendar views, event editor, reminders, recurring
 events, search and customization.
 
