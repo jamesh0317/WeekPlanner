@@ -26,13 +26,13 @@ installation.
 
 ## Google Play Beta Testers Wanted
 
-Week Planner is preparing for its public Google Play release.
-Android users willing to test the app for 14 days and provide
-feedback are invited to participate.
+Help test Week Planner for 14 days before its public Google Play release.
 
-Email [weekplanner@jadeinternet.net](mailto:weekplanner@jadeinternet.net?subject=Week%20Planner%20Beta%20Testing)
-with the email address associated with your Google Play account.
-Testing instructions will be provided.
+1. [Join the Google Group](https://groups.google.com/g/weekplanner-testers).
+2. [Become a tester](https://play.google.com/apps/testing/net.jadeinternet.weekplanner).
+3. [Install Week Planner from Google Play](https://play.google.com/store/apps/details?id=net.jadeinternet.weekplanner).
+
+Use the same Google account for all three steps, remain opted in for at least 14 consecutive days, and use the app regularly.
 
 ## Privacy
 
