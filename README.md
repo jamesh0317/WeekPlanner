@@ -24,6 +24,16 @@ The website, GitHub Releases, and the project's F-Droid repository distribute
 developer-signed APKs. Keep the same signing identity when updating an existing
 installation.
 
+## Google Play Beta Testers Wanted
+
+Week Planner is preparing for its public Google Play release.
+Android users willing to test the app for 14 days and provide
+feedback are invited to participate.
+
+Email [weekplanner@jadeinternet.net](mailto:weekplanner@jadeinternet.net?subject=Week%20Planner%20Beta%20Testing)
+with the email address associated with your Google Play account.
+Testing instructions will be provided.
+
 ## Privacy
 
 Week Planner uses the Android calendar provider. Calendar synchronization is
